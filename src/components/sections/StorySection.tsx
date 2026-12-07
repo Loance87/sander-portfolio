@@ -8,6 +8,12 @@ import { usePortfolioStore } from "@/store/usePortfolioStore";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// One accent word per story line, matched as written in site.ts.
+const ACCENT_WORDS = {
+  nl: ["écht", "landen.", "code."],
+  en: ["actually", "ship.", "code."],
+} as const;
+
 export function StorySection() {
   const sectionRef = useRef<HTMLElement>(null);
   const reducedMotion = usePortfolioStore((s) => s.reducedMotion);
@@ -19,61 +25,64 @@ export function StorySection() {
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        "[data-story-line]",
-        { opacity: 0, y: 26 },
+        "[data-story-word]",
+        { opacity: 0.15 },
         {
           opacity: 1,
-          y: 0,
-          duration: 0.9,
-          stagger: 0.14,
-          ease: "power3.out",
+          stagger: 0.04,
+          ease: "none",
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: "top 72%",
-            once: true,
+            start: "top 75%",
+            end: "bottom 60%",
+            scrub: 0.6,
           },
         }
       );
     }, sectionRef);
 
     return () => ctx.revert();
-  }, [reducedMotion]);
+  }, [reducedMotion, locale]);
 
   return (
     <section
       id="verhaal"
       ref={sectionRef}
       aria-labelledby="story-heading"
-      className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-5 py-20 md:px-12 md:py-36"
+      className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-5 py-24 md:px-12 md:py-44"
     >
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
-        <div className="lg:col-span-4">
-          <p
-            data-story-line
-            className="text-xs tracking-[0.22em] text-[var(--accent-amber)] uppercase"
-          >
-            {t.story.eyebrow}
-          </p>
-          <h2
-            id="story-heading"
-            data-story-line
-            className="mt-4 font-serif text-[clamp(2.2rem,4vw,3.6rem)] leading-[1.04] tracking-[-0.02em] text-[var(--fg-pearl)]"
-          >
-            {t.story.headline}
-          </h2>
-        </div>
+      <p className="text-xs tracking-[0.22em] text-[var(--accent-amber)] uppercase">
+        {t.story.eyebrow}
+      </p>
+      <h2
+        id="story-heading"
+        className="mt-4 max-w-2xl font-serif text-[clamp(1.6rem,2.4vw,2.2rem)] leading-[1.1] tracking-[-0.01em] text-[var(--fg-muted)]"
+      >
+        {t.story.headline}
+      </h2>
 
-        <div className="space-y-8 lg:col-span-7 lg:col-start-6">
-          {t.story.lines.map((line, idx) => (
-            <p
-              key={idx}
-              data-story-line
-              className="text-xl font-light leading-relaxed text-[var(--fg-pearl)]/88 md:text-2xl md:leading-[1.5]"
-            >
-              {line}
-            </p>
-          ))}
-        </div>
+      <div className="mt-16 max-w-[1180px] space-y-12 md:mt-24 md:space-y-20">
+        {t.story.lines.map((line, idx) => (
+          <p
+            key={`${locale}-${idx}`}
+            className="font-serif text-[clamp(2rem,4.2vw,3.8rem)] leading-[1.08] tracking-[-0.02em] text-[var(--fg-pearl)]"
+          >
+            {line.split(" ").map((word, wIdx) => (
+              <span key={wIdx}>
+                <span
+                  data-story-word
+                  className={
+                    word === ACCENT_WORDS[locale][idx]
+                      ? "italic text-[var(--accent-amber)]"
+                      : undefined
+                  }
+                >
+                  {word}
+                </span>{" "}
+              </span>
+            ))}
+          </p>
+        ))}
       </div>
     </section>
   );

@@ -49,9 +49,9 @@ const CONTENT = {
       eyebrow: "04 — Mijn verhaal",
       headline: "Dezelfde skills, een krachtiger gereedschap.",
       lines: [
-        "Jarenlang zat ik aan tafel bij klanten in sales en accountmanagement: luisteren tussen de regels door, weerstand ombuigen en scherp krijgen wat iemand écht nodig heeft.",
-        "Diezelfde antenne gebruik ik nu om werkende AI-producten te bouwen — geen experimenten om het experimenteren, maar oplossingen die landen.",
-        "Van lokale 3D-shaders in de browser tot zero-leak AI-architecturen en e-commerce: ik sla de brug tussen klantvraag en werkende code.",
+        "Jarenlang zat ik aan tafel bij klanten: luisteren, doorvragen, scherp krijgen wat ze écht nodig hebben.",
+        "Nu bouw ik met diezelfde antenne AI-producten die landen.",
+        "Ik sla de brug tussen klantvraag en werkende code.",
       ],
     },
     skills: {
@@ -201,9 +201,9 @@ const CONTENT = {
       eyebrow: "04 — My story",
       headline: "The same skills, a sharper instrument.",
       lines: [
-        "For years I sat across from clients in sales and account management: reading between the lines, turning objections into clarity, and uncovering what a business actually needs.",
-        "I now bring that same radar to building working AI products — not experiments for the sake of hype, but solutions that ship and stick.",
-        "From on-device 3D shaders in the browser to zero-leak AI architectures and e-commerce: I bridge commercial intent and production code.",
+        "For years I sat across from clients: listening, probing, finding what they actually needed.",
+        "Now I use that same radar to build AI products that ship.",
+        "I bridge the client's question and working code.",
       ],
     },
     skills: {
