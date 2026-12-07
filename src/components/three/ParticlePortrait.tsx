@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { usePortfolioStore } from "@/store/usePortfolioStore";
 import { scrollState } from "@/lib/scrollState";
 import { CONSTELLATION_NODES } from "@/lib/constellation";
+import { transitBoost } from "@/lib/signature";
 import simQuadVertex from "./shaders/simQuadVertex.glsl";
 import simPositionShader from "./shaders/simPosition.glsl";
 import simVelocityShader from "./shaders/simVelocity.glsl";
@@ -193,6 +194,7 @@ export function ParticlePortrait() {
         uIntroProgress: { value: reducedMotion ? 1 : 0 },
         uScrollDissolve: { value: 0 },
         uNetworkForm: { value: 0 },
+        uTransit: { value: 0 },
         uReducedMotion: { value: reducedMotion ? 1 : 0 },
       },
     });
@@ -230,6 +232,7 @@ export function ParticlePortrait() {
         uDepthTex: { value: null },
         uNetworkForm: { value: 0 },
         uSceneDim: { value: 1 },
+        uTransit: { value: 0 },
         uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
         uPointSize: { value: simSize >= 280 ? 2.05 : simSize >= 200 ? 2.65 : 3.5 },
       },
@@ -544,6 +547,7 @@ export function ParticlePortrait() {
     const scrollDissolve = THREE.MathUtils.smoothstep(s, 0.04, 0.52);
     const networkForm = THREE.MathUtils.smoothstep(s, 0.36, 0.88);
     const recenterFactor = THREE.MathUtils.smoothstep(s, 0.0, 0.35);
+    const transit = reducedMotion ? 0 : transitBoost(s);
 
     // At scroll=0, bust sits right of center on desktop, and cleanly above text on mobile portrait
     const heroX = isDesktop ? Math.min(viewport.width * 0.16, 0.72) : 0;
@@ -628,6 +632,7 @@ export function ParticlePortrait() {
     gpu.velMat.uniforms.uIntroProgress.value = introProgress.current;
     gpu.velMat.uniforms.uScrollDissolve.value = scrollDissolve;
     gpu.velMat.uniforms.uNetworkForm.value = networkForm;
+    gpu.velMat.uniforms.uTransit.value = transit;
     gpu.velMat.uniforms.uReducedMotion.value = reducedMotion ? 1 : 0;
 
     const prevTarget = gl.getRenderTarget();
@@ -656,6 +661,7 @@ export function ParticlePortrait() {
     gpu.particleMat.uniforms.uPosTex.value = gpu.posRT[writeIdx].texture;
     gpu.particleMat.uniforms.uVelTex.value = gpu.velRT[writeIdx].texture;
     gpu.particleMat.uniforms.uNetworkForm.value = networkForm;
+    gpu.particleMat.uniforms.uTransit.value = transit;
     gpu.particleMat.uniforms.uSceneDim.value = THREE.MathUtils.damp(
       gpu.particleMat.uniforms.uSceneDim.value,
       targetDim,

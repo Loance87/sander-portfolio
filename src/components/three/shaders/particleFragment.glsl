@@ -8,6 +8,7 @@ varying float vSpeed;
 varying float vDepth;
 varying float vAlpha;
 varying float vKeep;
+varying float vTransit;
 
 void main() {
   if (vAlpha < 0.02) discard;
@@ -47,7 +48,9 @@ void main() {
   float swarmKeep = mix(1.0, smoothstep(0.45, 0.58, vKeep), uNetworkForm);
   float heroAlpha = shape * vAlpha * (0.22 + pow(luma, 1.0) * 0.56 + goldness * 0.42 + motionEnergy * 0.25);
   float networkAlpha = shape * vAlpha * (0.14 + luma * 0.22) * swarmKeep;
-  float alpha = mix(heroAlpha, networkAlpha, uNetworkForm) * uSceneDim;
+  // Light streaks while the particles travel between portrait and network
+  float transitGlow = 1.0 + vTransit * (0.35 + clamp(vSpeed * 0.2, 0.0, 0.9));
+  float alpha = mix(heroAlpha, networkAlpha, uNetworkForm) * uSceneDim * transitGlow;
 
   if (alpha < 0.012) discard;
 

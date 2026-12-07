@@ -9,12 +9,14 @@ uniform sampler2D uPortraitTex;
 uniform sampler2D uDepthTex;
 uniform float uPixelRatio;
 uniform float uPointSize;
+uniform float uTransit;
 
 varying vec3 vColor;
 varying float vSpeed;
 varying float vDepth;
 varying float vAlpha;
 varying float vKeep;
+varying float vTransit;
 
 void main() {
   vec4 posData = texture2D(uPosTex, aRefUv);
@@ -44,11 +46,12 @@ void main() {
   float speedScale = 1.0 + clamp(speed * 0.18, 0.0, 0.35);
   float perspectiveSize = uPointSize * uPixelRatio * depthScale * speedScale * (3.8 / max(viewDist, 1.9));
 
-  gl_PointSize = clamp(perspectiveSize, 1.0, 7.5);
+  gl_PointSize = clamp(perspectiveSize * (1.0 + uTransit * 0.45), 1.0, 7.5 + uTransit * 1.5);
 
   vColor = portraitColor;
   vSpeed = speed;
   vDepth = depthSample;
   vAlpha = mask * nearFade;
+  vTransit = uTransit;
   vKeep = fract(sin(dot(aRefUv, vec2(12.9898, 78.233))) * 43758.5453);
 }

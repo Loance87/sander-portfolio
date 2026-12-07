@@ -14,6 +14,7 @@ uniform float uTime;
 uniform float uIntroProgress;
 uniform float uScrollDissolve;
 uniform float uNetworkForm;
+uniform float uTransit;
 uniform float uReducedMotion;
 
 float hash12(vec2 p) {
@@ -83,8 +84,11 @@ void main() {
     vec2 radial = normalize(homePos.xy + vec2(0.001, 0.002));
     vec2 disperseCurl = curl2D(pos.xy * 1.15 + vec2(uTime * 0.22, -uTime * 0.18));
     vel.xy += (radial * 1.9 + disperseCurl * 3.1) * burst * dt;
-    vel.z -= (2.3 + hash12(vUv * 50.0) * 2.0) * burst * dt;
+    vel.z -= (2.3 + hash12(vUv * 50.0) * 2.0) * burst * dt * (1.0 - uTransit * 0.7);
   }
+
+  // Mid-journey: stream toward the network targets as a ribbon along the camera path
+  vel += normalize(targetPos - pos + vec3(1e-4)) * uTransit * 1.6 * dt;
 
   // Gentle ambient drift (stronger in galaxy/network state for subtle starlight flow)
   vec2 flow = curl2D(pos.xy * 1.6 + vec2(uTime * 0.14, -uTime * 0.11));
