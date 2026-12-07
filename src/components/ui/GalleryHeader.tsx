@@ -35,13 +35,13 @@ export function GalleryHeader() {
   };
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-5 py-5 md:px-12 md:py-7">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 py-4 md:px-12 md:py-7">
       <a href="#main-content" className="skip-link visually-hidden pointer-events-auto">
         {t.skipToContent}
       </a>
 
       <div className="pointer-events-auto flex items-baseline gap-4">
-        <span className="font-serif text-lg tracking-tight text-[var(--fg-pearl)] md:text-xl">
+        <span className="font-serif text-base tracking-tight text-[var(--fg-pearl)] sm:text-lg md:text-xl">
           {t.name}
         </span>
         <span className="hidden text-xs tracking-[0.2em] text-[var(--fg-muted)] uppercase lg:inline">

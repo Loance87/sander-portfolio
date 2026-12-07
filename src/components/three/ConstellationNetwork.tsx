@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import {
   CONSTELLATION_EDGES,
@@ -414,11 +414,13 @@ function AnchorStarNode({
 }
 
 export function ConstellationNetwork() {
+  const { size } = useThree();
   const reducedMotion = usePortfolioStore((s) => s.reducedMotion);
   const activeProjectId = usePortfolioStore((s) => s.activeProjectId);
   const revealRef = useRef(0);
   const groupRef = useRef<THREE.Group>(null);
   const dimRef = useRef(1);
+  const isMobile = size.width < 768;
 
   const { lineGeo, lineMat } = useMemo(() => {
     const positions = new Float32Array(CONSTELLATION_EDGES.length * 2 * 3);
@@ -485,6 +487,7 @@ export function ConstellationNetwork() {
 
     if (groupRef.current) {
       groupRef.current.visible = reveal * editorialDim > 0.01;
+      groupRef.current.scale.set(isMobile ? 0.46 : 1, isMobile ? 0.88 : 1, 1);
     }
   });
 

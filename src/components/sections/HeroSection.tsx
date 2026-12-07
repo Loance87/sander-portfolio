@@ -75,7 +75,7 @@ export function HeroSection() {
     <section
       ref={sectionRef}
       aria-label={t.heroAria}
-      className="relative flex min-h-[100svh] w-full flex-col justify-end overflow-hidden px-5 pb-20 pt-24 md:px-12 md:pb-14 md:pt-28"
+      className="relative flex min-h-[100svh] w-full flex-col justify-end overflow-hidden px-5 pb-24 pt-20 md:px-12 md:pb-14 md:pt-28"
     >
       <HeroCanvas />
 
@@ -133,9 +133,9 @@ export function HeroSection() {
         {/* Right gallery metadata + scroll invitation */}
         <div
           data-hero-fade
-          className="flex items-end justify-between gap-8 md:flex-col md:items-end md:text-right"
+          className="flex items-center justify-between gap-6 md:flex-col md:items-end md:text-right"
         >
-          <div className="flex flex-col gap-1 text-xs tracking-[0.18em] text-[var(--fg-muted)] uppercase">
+          <div className="hidden flex-col gap-1 text-xs tracking-[0.18em] text-[var(--fg-muted)] uppercase sm:flex">
             <span>{t.sectionTag}</span>
             <span className="text-[var(--fg-pearl)]/65">
               {heroLoaded ? t.interactionHint : t.loadingHint}

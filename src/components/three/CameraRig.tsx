@@ -8,9 +8,10 @@ import { CONSTELLATION_NODES } from "@/lib/constellation";
 import { usePortfolioStore } from "@/store/usePortfolioStore";
 
 export function CameraRig() {
-  const { camera, gl } = useThree();
+  const { camera, gl, size } = useThree();
   const reducedMotion = usePortfolioStore((s) => s.reducedMotion);
   const activeProjectId = usePortfolioStore((s) => s.activeProjectId);
+  const isMobile = size.width < 768;
 
   const pointerNdc = useRef(new THREE.Vector2(0, 0));
   const currentPos = useRef(new THREE.Vector3(0, 0, 4.35));
@@ -55,15 +56,22 @@ export function CameraRig() {
 
     if (activeNode) {
       const [nx, ny, nz] = activeNode.position;
-      // Offset camera slightly right so the 3D node frames cleanly on the left beside the 2D panel
-      tempPos.set(nx + 0.85, ny + 0.12, nz + 2.35);
-      tempLook.set(nx + 0.55, ny, nz);
+      if (isMobile) {
+        tempPos.set(nx * 0.46, ny * 0.88 + 0.1, nz + 2.55);
+        tempLook.set(nx * 0.46, ny * 0.88, nz);
+      } else {
+        // Offset camera slightly right so the 3D node frames cleanly on the left beside the 2D panel
+        tempPos.set(nx + 0.85, ny + 0.12, nz + 2.35);
+        tempLook.set(nx + 0.55, ny, nz);
+      }
     } else {
       const t = THREE.MathUtils.clamp(scrollState.smooth, 0, 1);
       posCurve.getPointAt(t, tempPos);
       lookCurve.getPointAt(t, tempLook);
 
-      if (!reducedMotion) {
+      if (isMobile) {
+        tempPos.z += THREE.MathUtils.lerp(0.95, 1.25, t);
+      } else if (!reducedMotion) {
         const networkWeight = THREE.MathUtils.smoothstep(t, 0.45, 0.9);
         tempPos.x += pointerNdc.current.x * 0.18 * networkWeight;
         tempPos.y += pointerNdc.current.y * 0.12 * networkWeight;

@@ -138,11 +138,13 @@ export function ParticlePortrait() {
 
   const gpu = useMemo(() => {
     const webgl = gl.getContext();
-    const hasFloatColor = Boolean(
-      webgl.getExtension("EXT_color_buffer_float") ||
-        webgl.getExtension("EXT_color_buffer_half_float")
-    );
-    const texType = hasFloatColor ? THREE.FloatType : THREE.UnsignedByteType;
+    const hasHalfFloat = Boolean(webgl.getExtension("EXT_color_buffer_half_float"));
+    const hasFullFloat = Boolean(webgl.getExtension("EXT_color_buffer_float"));
+    const texType = hasHalfFloat
+      ? THREE.HalfFloatType
+      : hasFullFloat
+        ? THREE.FloatType
+        : THREE.UnsignedByteType;
 
     const rtOptions: THREE.RenderTargetOptions = {
       minFilter: THREE.NearestFilter,
@@ -483,12 +485,22 @@ export function ParticlePortrait() {
   }, [gl, gpu, simSize, reducedMotion, setHeroLoaded, setParticleCount]);
 
   useEffect(() => {
-    const onPointerMove = (e: PointerEvent) => {
+    const updatePointer = (clientX: number, clientY: number) => {
       const rect = gl.domElement.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
-      pointerNdc.current.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNdc.current.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      pointerNdc.current.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.current.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       hoverActive.current = 1;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      updatePointer(e.clientX, e.clientY);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+      }
     };
 
     const onPointerLeave = () => {
@@ -496,10 +508,16 @@ export function ParticlePortrait() {
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("touchstart", onTouchMove, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onPointerLeave, { passive: true });
     document.addEventListener("mouseleave", onPointerLeave);
 
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("touchstart", onTouchMove);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onPointerLeave);
       document.removeEventListener("mouseleave", onPointerLeave);
     };
   }, [gl]);
@@ -527,14 +545,15 @@ export function ParticlePortrait() {
     const networkForm = THREE.MathUtils.smoothstep(s, 0.36, 0.88);
     const recenterFactor = THREE.MathUtils.smoothstep(s, 0.0, 0.35);
 
-    // At scroll=0, bust sits right of center; during scroll it recenters into world space for galaxy alignment
+    // At scroll=0, bust sits right of center on desktop, and cleanly above text on mobile portrait
     const heroX = isDesktop ? Math.min(viewport.width * 0.16, 0.72) : 0;
-    const heroY = isDesktop ? -0.02 : 0.28;
-    const heroScale = isDesktop ? 1.0 : 0.78;
+    const heroY = isDesktop ? -0.02 : 0.56;
+    const heroScale = isDesktop ? 1.0 : 0.72;
 
     const targetX = THREE.MathUtils.lerp(heroX, 0, recenterFactor);
     const targetY = THREE.MathUtils.lerp(heroY, 0, recenterFactor);
-    const targetScale = THREE.MathUtils.lerp(heroScale, 1.0, recenterFactor);
+    const targetScaleX = THREE.MathUtils.lerp(heroScale, isDesktop ? 1.0 : 0.52, recenterFactor);
+    const targetScaleY = THREE.MathUtils.lerp(heroScale, isDesktop ? 1.0 : 0.88, recenterFactor);
 
     groupRef.current.position.x = THREE.MathUtils.lerp(
       groupRef.current.position.x,
@@ -546,8 +565,10 @@ export function ParticlePortrait() {
       targetY,
       0.1
     );
-    groupRef.current.scale.setScalar(
-      THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, 0.1)
+    groupRef.current.scale.set(
+      THREE.MathUtils.lerp(groupRef.current.scale.x, targetScaleX, 0.1),
+      THREE.MathUtils.lerp(groupRef.current.scale.y, targetScaleY, 0.1),
+      THREE.MathUtils.lerp(groupRef.current.scale.z, heroScale, 0.1)
     );
 
     if (!reducedMotion) {

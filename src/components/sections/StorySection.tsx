@@ -44,7 +44,7 @@ export function StorySection() {
       id="verhaal"
       ref={sectionRef}
       aria-labelledby="story-heading"
-      className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-6 py-28 md:px-12 md:py-40"
+      className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-5 py-20 md:px-12 md:py-36"
     >
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-4">

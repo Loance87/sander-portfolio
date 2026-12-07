@@ -88,23 +88,23 @@ export function JourneySection() {
         {/* Network arrival caption + accessible project triggers */}
         <div
           ref={arrivalRef}
-          className="absolute inset-x-6 bottom-10 mx-auto flex max-w-[1440px] flex-col justify-between gap-6 opacity-0 will-change-transform md:inset-x-12 md:bottom-14 md:flex-row md:items-end"
+          className="absolute inset-x-5 bottom-24 mx-auto flex max-w-[1440px] flex-col justify-between gap-5 opacity-0 will-change-transform md:inset-x-12 md:bottom-14 md:flex-row md:items-end md:gap-6"
         >
           <div>
-            <p className="mb-2 text-xs tracking-[0.22em] text-[var(--accent-amber)] uppercase">
+            <p className="mb-1.5 text-xs tracking-[0.22em] text-[var(--accent-amber)] uppercase">
               {t.journey.arrivalEyebrow}
             </p>
-            <h2 className="font-serif text-[clamp(2rem,4vw,3.4rem)] leading-[1.05] tracking-[-0.02em] text-[var(--fg-pearl)]">
+            <h2 className="font-serif text-[clamp(1.85rem,4vw,3.4rem)] leading-[1.05] tracking-[-0.02em] text-[var(--fg-pearl)]">
               {t.journey.arrivalTitle}
             </h2>
-            <p className="mt-2 text-xs tracking-[0.16em] text-[var(--fg-muted)] uppercase">
+            <p className="mt-1.5 text-[11px] tracking-[0.14em] text-[var(--fg-muted)] uppercase sm:text-xs sm:tracking-[0.16em]">
               {t.journey.arrivalHint}
             </p>
           </div>
 
           <nav
             aria-label={t.nav.projects}
-            className="pointer-events-auto flex flex-wrap items-center gap-2.5 sm:gap-3"
+            className="pointer-events-auto grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:gap-3"
           >
             {projectList.map((project, idx) => (
               <button
@@ -125,12 +125,12 @@ export function JourneySection() {
                 }}
                 onFocus={() => setHoveredProjectId(project.id)}
                 onBlur={() => setHoveredProjectId(null)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-void)]/65 px-4 py-2 text-[11px] tracking-[0.14em] text-[var(--fg-pearl)] uppercase backdrop-blur-sm transition-colors hover:border-[var(--accent-amber)]/65 hover:text-[var(--accent-amber)] sm:gap-2.5 sm:px-5 sm:text-xs sm:tracking-[0.16em]"
+                className="inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-void)]/70 px-3.5 py-2 text-[11px] tracking-[0.12em] text-[var(--fg-pearl)] uppercase backdrop-blur-sm transition-colors hover:border-[var(--accent-amber)]/65 hover:text-[var(--accent-amber)] md:gap-2.5 md:px-5 md:text-xs md:tracking-[0.16em]"
               >
-                <span className="text-[var(--accent-amber)]">
+                <span className="shrink-0 text-[var(--accent-amber)]">
                   {String(idx + 1).padStart(2, "0")}
                 </span>
-                <span>{project.title}</span>
+                <span className="truncate">{project.title}</span>
               </button>
             ))}
           </nav>

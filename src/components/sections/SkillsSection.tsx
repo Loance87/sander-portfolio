@@ -4,13 +4,13 @@ import { getSiteContent } from "@/content/site";
 import { usePortfolioStore } from "@/store/usePortfolioStore";
 
 const ORBITAL_OFFSETS = [
-  "translate-x-0 translate-y-0",
-  "translate-x-3 -translate-y-1",
-  "-translate-x-2 translate-y-1",
-  "translate-x-4 translate-y-0",
-  "-translate-x-1 -translate-y-1",
-  "translate-x-2 translate-y-1",
-  "translate-x-0 -translate-y-0.5",
+  "md:translate-x-0 md:translate-y-0",
+  "md:translate-x-3 md:-translate-y-1",
+  "md:-translate-x-2 md:translate-y-1",
+  "md:translate-x-4 md:translate-y-0",
+  "md:-translate-x-1 md:-translate-y-1",
+  "md:translate-x-2 md:translate-y-1",
+  "md:translate-x-0 md:-translate-y-0.5",
 ];
 
 export function SkillsSection() {
@@ -22,7 +22,7 @@ export function SkillsSection() {
     <section
       id="expertise"
       aria-labelledby="skills-heading"
-      className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-6 py-28 md:px-12 md:py-40"
+      className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-5 py-20 md:px-12 md:py-36"
     >
       <div className="mb-16 max-w-2xl">
         <p className="text-xs tracking-[0.22em] text-[var(--accent-amber)] uppercase">

@@ -15,7 +15,7 @@ export function ContactSection() {
     <footer
       id="contact"
       aria-labelledby="contact-heading"
-      className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-6 pt-28 pb-16 md:px-12 md:pt-40 md:pb-20"
+      className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-5 pt-20 pb-16 md:px-12 md:pt-36 md:pb-20"
     >
       <div className="max-w-3xl">
         <p className="text-xs tracking-[0.22em] text-[var(--accent-amber)] uppercase">
@@ -77,7 +77,7 @@ export function ContactSection() {
         </div>
       </div>
 
-      <div className="mt-24 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-hairline)] pt-8 pb-16 text-xs tracking-[0.16em] text-[var(--fg-muted)] uppercase sm:flex-row sm:items-center md:pb-0">
+      <div className="mt-20 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-hairline)] pt-8 pb-24 text-xs tracking-[0.16em] text-[var(--fg-muted)] uppercase sm:flex-row sm:items-center md:mt-24 md:pb-0">
         <span>© {new Date().getFullYear()} {t.name}</span>
         <div className="flex items-center gap-6">
           <span className="hidden sm:inline">{t.role}</span>

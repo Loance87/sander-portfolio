@@ -240,26 +240,29 @@ export function ProjectPanel() {
       </div>
 
       {/* Bottom footer bar */}
-      <div className="flex items-center justify-between border-t border-[var(--border-hairline)] px-6 py-4 md:px-10">
+      <div className="flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] px-5 py-4 md:px-10">
         {nextProject && (
           <MagneticButton
             onClick={handleNext}
-            className="gap-2.5 text-xs tracking-[0.18em] text-[var(--fg-pearl)] uppercase transition-colors hover:text-[var(--accent-amber)]"
+            className="min-w-0 gap-2 text-xs tracking-[0.16em] text-[var(--fg-pearl)] uppercase transition-colors hover:text-[var(--accent-amber)]"
           >
-            <span>{t.nextProject}</span>
-            <span className="font-serif text-base normal-case tracking-normal text-[var(--accent-amber)]">
+            <span className="hidden shrink-0 sm:inline">{t.nextProject}</span>
+            <span className="truncate font-serif text-base normal-case tracking-normal text-[var(--accent-amber)]">
               {nextProject.title}
             </span>
-            <span aria-hidden="true">→</span>
+            <span className="shrink-0" aria-hidden="true">
+              →
+            </span>
           </MagneticButton>
         )}
 
         <button
           type="button"
           onClick={handleClose}
-          className="min-h-[44px] px-2 text-xs tracking-[0.18em] text-[var(--fg-muted)] uppercase transition-colors hover:text-[var(--fg-pearl)]"
+          className="min-h-[44px] shrink-0 px-2 text-xs tracking-[0.16em] text-[var(--fg-muted)] uppercase transition-colors hover:text-[var(--fg-pearl)]"
         >
-          {t.escClose}
+          <span className="hidden sm:inline">{t.escClose}</span>
+          <span className="sm:hidden">{t.close}</span>
         </button>
       </div>
     </div>
