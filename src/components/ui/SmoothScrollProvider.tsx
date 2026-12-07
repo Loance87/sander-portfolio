@@ -94,9 +94,16 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       );
 
       const contactEl = document.getElementById("contact");
-      scrollState.finale = contactEl
-        ? finaleProgress(contactEl.getBoundingClientRect().top, window.innerHeight)
-        : 0;
+      if (contactEl) {
+        const vh = window.innerHeight;
+        const contactTop = contactEl.getBoundingClientRect().top;
+        // On tall screens contact never rises to 35%: finish the finale where max scroll leaves it
+        const maxScroll = document.documentElement.scrollHeight - vh;
+        const topAtMaxScroll = contactTop - (maxScroll - scrollY);
+        scrollState.finale = finaleProgress(contactTop, vh, Math.max(vh * 0.35, topAtMaxScroll));
+      } else {
+        scrollState.finale = 0;
+      }
 
       const nextChapter = detectChapter(scrollY, runwayMax);
       if (nextChapter !== lastChapter) {

@@ -10,10 +10,16 @@ export function transitBoost(s: number): number {
   return smoothstep(0.2, 0.35, s) * (1 - smoothstep(0.55, 0.7, s));
 }
 
-/** 0 when the contact section's top is at the viewport bottom, 1 when it reaches 35% height. */
-export function finaleProgress(contactTop: number, viewportH: number): number {
-  const end = viewportH * 0.35;
-  const t = (viewportH - contactTop) / Math.max(viewportH - end, 1);
+/**
+ * 0 when the contact section's top is at the viewport bottom, 1 when it reaches endTop
+ * (default 35% height). Pass a lower endTop when the page cannot scroll contact that far up.
+ */
+export function finaleProgress(
+  contactTop: number,
+  viewportH: number,
+  endTop = viewportH * 0.35
+): number {
+  const t = (viewportH - contactTop) / Math.max(viewportH - endTop, 1);
   return Math.max(0, Math.min(1, t));
 }
 

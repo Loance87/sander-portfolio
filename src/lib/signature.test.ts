@@ -20,6 +20,14 @@ test("finaleProgress runs 0→1 as contact top moves from viewport bottom to 35%
   close(finaleProgress(607.5, 900), 0.5);
 });
 
+test("finaleProgress reaches 1 at a custom end when the page cannot scroll contact up to 35%", () => {
+  // Tall viewport: at max scroll contact's top stops at 450px of 1300, short of 35% (455px)…
+  assert.equal(finaleProgress(450, 1300, 460), 1);
+  // …and the default end would leave it short of 1.
+  assert.ok(finaleProgress(460, 1300) < 1);
+  close(finaleProgress(880, 1300, 460), 0.5);
+});
+
 test("finalePoint lies on the horizon ellipse", () => {
   const [x, y, z] = finalePoint(0, 100, 0.5, 0.5);
   close(x, 2.6);
