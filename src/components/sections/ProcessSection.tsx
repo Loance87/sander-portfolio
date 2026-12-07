@@ -24,7 +24,7 @@ const WAVE = [{ x: 0, y: 100 }, ...ANCHORS, { x: 1000, y: 100 }]
   })
   .join(" ");
 
-// The SVG band sits 100px from the top of a 600px stage and is 400px tall (desktop only).
+// The SVG band sits 100px from the top of a 600px stage and is 400px tall (lg and up).
 const SVG_TOP = 100;
 const SVG_HEIGHT = 400;
 
@@ -42,7 +42,7 @@ export function ProcessSection() {
     const mm = gsap.matchMedia(sectionRef);
     const stage = sectionRef.current.querySelector("ol");
 
-    mm.add("(min-width: 768px)", () => {
+    mm.add("(min-width: 1024px)", () => {
       // Clip reveal instead of dash offset: dash lengths misbehave with non-scaling-stroke in Chrome.
       gsap.fromTo(
         svgRef.current,
@@ -55,7 +55,7 @@ export function ProcessSection() {
       );
     });
 
-    mm.add("(max-width: 767px)", () => {
+    mm.add("(max-width: 1023px)", () => {
       gsap.fromTo(
         lineRef.current,
         { scaleY: 0 },
@@ -92,7 +92,7 @@ export function ProcessSection() {
       aria-labelledby="process-heading"
       className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-5 py-20 md:px-12 md:py-36"
     >
-      <div className="mb-16 max-w-2xl md:mb-8">
+      <div className="mb-16 max-w-2xl">
         <p className="text-xs tracking-[0.22em] text-[var(--accent-amber)] uppercase">
           {t.process.eyebrow}
         </p>
@@ -104,12 +104,12 @@ export function ProcessSection() {
         </h2>
       </div>
 
-      <ol className="relative space-y-14 pl-10 md:h-[600px] md:space-y-0 md:pl-0">
+      <ol className="relative space-y-14 pl-10 lg:h-[600px] lg:space-y-0 lg:pl-0">
         {/* Mobile: vertical rail */}
         <span
           ref={lineRef}
           aria-hidden="true"
-          className="absolute top-0 bottom-0 left-[3.5px] w-px origin-top bg-[var(--accent-amber)]/70 md:hidden"
+          className="absolute top-0 bottom-0 left-[3.5px] w-px origin-top bg-[var(--accent-amber)]/70 lg:hidden"
         />
 
         {/* Desktop: drawn wave */}
@@ -118,7 +118,7 @@ export function ProcessSection() {
           aria-hidden="true"
           viewBox="0 0 1000 200"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-x-0 hidden w-full md:block"
+          className="pointer-events-none absolute inset-x-0 hidden w-full lg:block"
           style={{ top: SVG_TOP, height: SVG_HEIGHT }}
         >
           <path
@@ -145,15 +145,15 @@ export function ProcessSection() {
               key={step.number}
               data-process-step
               style={vars}
-              className={`relative md:absolute md:left-[var(--step-x)] md:top-[var(--step-y)] md:w-[22%] md:-translate-x-1/2 ${
-                above ? "md:-translate-y-full md:pb-8" : "md:pt-8"
+              className={`relative lg:absolute lg:left-[var(--step-x)] lg:top-[var(--step-y)] lg:w-[22%] lg:-translate-x-1/2 ${
+                above ? "lg:-translate-y-full lg:pb-8" : "lg:pt-8"
               }`}
             >
               <span
                 data-process-fade
                 aria-hidden="true"
-                className={`absolute top-2.5 -left-10 h-2 w-2 rounded-full bg-[var(--accent-amber)] shadow-[0_0_14px_rgba(217,167,106,0.7)] md:left-1/2 md:-translate-x-1/2 ${
-                  above ? "md:top-auto md:bottom-0 md:translate-y-1/2" : "md:top-0 md:-translate-y-1/2"
+                className={`absolute top-2.5 -left-10 h-2 w-2 rounded-full bg-[var(--accent-amber)] shadow-[0_0_14px_rgba(217,167,106,0.7)] lg:left-1/2 lg:-translate-x-1/2 ${
+                  above ? "lg:top-auto lg:bottom-0 lg:translate-y-1/2" : "lg:top-0 lg:-translate-y-1/2"
                 }`}
               />
               <div data-process-fade>
