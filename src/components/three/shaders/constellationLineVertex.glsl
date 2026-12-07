@@ -5,9 +5,18 @@ attribute float aSeed;
 
 varying float vProgress;
 varying float vSeed;
+varying float vViewDist;
+varying vec3 vWorldPos;
 
 void main() {
   vProgress = aProgress;
   vSeed = aSeed;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+
+  vec4 worldPos = modelMatrix * vec4(position, 1.0);
+  vWorldPos = worldPos.xyz;
+
+  vec4 mvPos = viewMatrix * worldPos;
+  vViewDist = -mvPos.z;
+
+  gl_Position = projectionMatrix * mvPos;
 }
