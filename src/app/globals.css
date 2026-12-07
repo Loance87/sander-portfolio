@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+:root {
+  --bg-ink: #090c14;
+  --bg-void: #05070c;
+  --fg-pearl: #f2efe9;
+  --fg-muted: #9a958c;
+  --accent-amber: #d9a76a;
+  --border-hairline: rgba(242, 239, 233, 0.12);
+}
+
+@theme inline {
+  --font-serif: var(--font-serif), Georgia, serif;
+  --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
+  --color-ink: var(--bg-ink);
+  --color-void: var(--bg-void);
+  --color-pearl: var(--fg-pearl);
+  --color-stone: var(--fg-muted);
+  --color-amber: var(--accent-amber);
+}
+
+html {
+  background-color: var(--bg-ink);
+  color: var(--fg-pearl);
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100svh;
+  overflow-x: hidden;
+  background: radial-gradient(
+    ellipse 85% 75% at 68% 46%,
+    #111726 0%,
+    var(--bg-ink) 52%,
+    var(--bg-void) 100%
+  );
+}
+
+@media (pointer: fine) {
+  body.has-custom-cursor,
+  body.has-custom-cursor a,
+  body.has-custom-cursor button {
+    cursor: none;
+  }
+}
+
+/* Subtle film grain texture across the gallery */
+.grain-overlay {
+  position: fixed;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.042;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+/* Accessible skip link & visually-hidden utility */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  top: 1.25rem;
+  left: 1.5rem;
+  z-index: 100;
+  padding: 0.65rem 1.1rem;
+  background: var(--bg-void);
+  color: var(--fg-pearl);
+  border: 1px solid var(--accent-amber);
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+
+/* High-contrast keyboard focus indicator */
+:where(a:any-link, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 4px;
+}
+
+/* Scroll cue line animation gated on no-preference */
+@keyframes scroll-line-drift {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.scroll-line-indicator {
+  transform: translateY(0);
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-line-indicator {
+    animation: scroll-line-drift 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+}
