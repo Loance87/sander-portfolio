@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import {
-  CONSTELLATION_EDGES,
   CONSTELLATION_NODES,
   type ConstellationNode,
 } from "@/lib/constellation";
@@ -17,8 +17,6 @@ import particleVertexShader from "./shaders/constellationParticleVertex.glsl";
 import particleFragmentShader from "./shaders/constellationParticleFragment.glsl";
 import coreVertexShader from "./shaders/constellationCoreVertex.glsl";
 import coreFragmentShader from "./shaders/constellationCoreFragment.glsl";
-import starVertexShader from "./shaders/constellationStarVertex.glsl";
-import starFragmentShader from "./shaders/constellationStarFragment.glsl";
 
 function seededRandom(seed: number): number {
   const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
@@ -44,29 +42,41 @@ function useNodeInteraction(node: ConstellationNode) {
   );
   const isDimmed = Boolean(activeProjectId && !isActive);
 
-  const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
+  const onEnter = () => {
     if (!node.projectId || activeProjectId) return;
     if (scrollState.smooth < 0.48) return;
-    e.stopPropagation();
     setHoveredProjectId(node.projectId);
     setCursor("pointer", node.label ?? "");
     gallerySound.playHoverTick(soundEnabled);
   };
 
-  const onPointerOut = () => {
+  const onLeave = () => {
     if (!node.projectId) return;
     setHoveredProjectId(null);
     setCursor("default", "");
   };
 
-  const onClick = (e: ThreeEvent<MouseEvent>) => {
+  const onSelect = () => {
     if (!node.projectId || activeProjectId) return;
     if (scrollState.smooth < 0.48) return;
-    e.stopPropagation();
     setHoveredProjectId(null);
     setCursor("default", "");
     setActiveProjectId(node.projectId);
     gallerySound.playToggle(true);
+  };
+
+  const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    onEnter();
+  };
+
+  const onPointerOut = () => {
+    onLeave();
+  };
+
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    onSelect();
   };
 
   return {
@@ -74,18 +84,68 @@ function useNodeInteraction(node: ConstellationNode) {
     isActive,
     hasOtherHover,
     isDimmed,
+    onEnter,
+    onLeave,
+    onSelect,
     handlers: node.projectId
       ? { onPointerOver, onPointerOut, onClick }
       : {},
   };
 }
 
-function buildSculptureGeometry(
+function buildCoreGeometry(
+  style: NonNullable<ConstellationNode["style"]>,
+  radius: number
+): { geometry: THREE.BufferGeometry; tilt: [number, number, number] } {
+  if (style === "pulse-cloud") {
+    return {
+      geometry: new THREE.TorusKnotGeometry(
+        radius * 0.48,
+        radius * 0.12,
+        96,
+        18,
+        2,
+        3
+      ),
+      tilt: [0.32, 0.2, 0.12],
+    };
+  }
+  if (style === "crystalline-dossier") {
+    return {
+      geometry: new THREE.CylinderGeometry(
+        radius * 0.24,
+        radius * 0.34,
+        radius * 1.15,
+        6
+      ),
+      tilt: [0.18, 0.35, -0.14],
+    };
+  }
+  if (style === "orbit-lattice") {
+    return {
+      geometry: new THREE.CylinderGeometry(
+        radius * 0.62,
+        radius * 0.62,
+        radius * 0.11,
+        48
+      ),
+      tilt: [0.55, 0.2, 0.18],
+    };
+  }
+  // prism-signal
+  const geo = new THREE.IcosahedronGeometry(radius * 0.48, 1);
+  geo.scale(1, 1, 0.68);
+  return {
+    geometry: geo,
+    tilt: [0.22, -0.25, 0.1],
+  };
+}
+
+function buildMicroDustGeometry(
   style: NonNullable<ConstellationNode["style"]>,
   radius: number
 ): THREE.BufferGeometry {
-  const count =
-    style === "pulse-cloud" || style === "crystalline-dossier" ? 380 : 360;
+  const count = 1600;
   const positions = new Float32Array(count * 3);
   const phases = new Float32Array(count);
   const sizes = new Float32Array(count);
@@ -103,60 +163,59 @@ function buildSculptureGeometry(
     let layer = t;
 
     if (style === "pulse-cloud") {
-      // Flowing twin harmonic Lissajous ribbon cloud
+      // Flowing harmonic wave ribbon around torus-knot obsidian core
       const strand = i % 2 === 0 ? 1 : -1;
-      const angle = t * Math.PI * 4.0;
-      const spread = (r1 - 0.5) * 0.09;
-      const r = radius * (0.72 + 0.42 * Math.sin(angle * 0.5));
+      const angle = t * Math.PI * 6.0;
+      const spread = (r1 - 0.5) * 0.08;
+      const r = radius * (0.76 + 0.36 * Math.sin(angle * 0.5));
       x = Math.cos(angle) * r + spread;
-      y = Math.sin(angle * 1.5) * r * 0.62 * strand + (r2 - 0.5) * 0.08;
-      z = Math.sin(angle * 2.0) * r * 0.48 + (r3 - 0.5) * 0.08;
+      y = Math.sin(angle * 1.5) * r * 0.56 * strand + (r2 - 0.5) * 0.07;
+      z = Math.sin(angle * 2.0) * r * 0.44 + (r3 - 0.5) * 0.07;
       layer = 0.25 + 0.75 * Math.abs(Math.sin(angle));
     } else if (style === "crystalline-dossier") {
-      // 3 tilted concentric archival rings + vertical fine dust motes
-      if (i < count * 0.78) {
+      // 3 crisp tilted archival rings + subtle vertical dust motes
+      if (i < count * 0.84) {
         const ringIdx = i % 3;
-        const angle = (i / (count * 0.78)) * Math.PI * 2 * 3 + r1 * 0.14;
-        const r = radius * (0.76 + ringIdx * 0.22) + (r2 - 0.5) * 0.03;
-        const tiltX = ringIdx === 0 ? 0.55 : ringIdx === 1 ? -0.62 : 0.12;
-        const tiltZ = ringIdx === 0 ? 0.3 : ringIdx === 1 ? -0.45 : 0.85;
+        const angle = (i / (count * 0.84)) * Math.PI * 2 * 5 + r1 * 0.08;
+        const r = radius * (0.68 + ringIdx * 0.2) + (r2 - 0.5) * 0.02;
+        const tiltX = ringIdx === 0 ? 0.52 : ringIdx === 1 ? -0.58 : 0.14;
+        const tiltZ = ringIdx === 0 ? 0.28 : ringIdx === 1 ? -0.42 : 0.82;
         const px = Math.cos(angle) * r;
         const py = Math.sin(angle) * r;
         x = px * Math.cos(tiltZ) - py * Math.sin(tiltZ);
         const y1 = px * Math.sin(tiltZ) + py * Math.cos(tiltZ);
         y = y1 * Math.cos(tiltX);
-        z = y1 * Math.sin(tiltX) + (r3 - 0.5) * 0.025;
+        z = y1 * Math.sin(tiltX) + (r3 - 0.5) * 0.02;
         layer = ringIdx / 2;
       } else {
-        // Fine vertical archival dust motes
         const angle = r1 * Math.PI * 2;
-        const r = radius * (0.15 + r2 * 0.55);
+        const r = radius * (0.18 + r2 * 0.52);
         x = Math.cos(angle) * r;
-        y = (r3 - 0.5) * radius * 1.9;
+        y = (r3 - 0.5) * radius * 1.65;
         z = Math.sin(angle) * r;
         layer = 0.85;
       }
     } else if (style === "orbit-lattice") {
-      // Golden-ratio geodesic dome / architectural arc lattice
+      // Precision golden-ratio geodesic veil around architectural disc
       const goldenAngle = Math.PI * (3 - Math.sqrt(5));
       const yNorm = 1 - (i / (count - 1)) * 2;
       const radAtY = Math.sqrt(Math.max(0, 1 - yNorm * yNorm));
       const theta = goldenAngle * i;
-      const shell = radius * (i % 5 === 0 ? 0.72 : 1.06) + (r1 - 0.5) * 0.025;
+      const shell = radius * (i % 4 === 0 ? 0.82 : 1.06) + (r1 - 0.5) * 0.02;
       x = Math.cos(theta) * radAtY * shell;
-      y = yNorm * shell;
+      y = yNorm * shell * 0.72;
       z = Math.sin(theta) * radAtY * shell;
-      layer = i % 5 === 0 ? 0.2 : 0.9;
+      layer = i % 4 === 0 ? 0.25 : 0.9;
     } else {
-      // prism-signal: Concentric interferometry signal rings with vertical wave modulation
+      // prism-signal: Concentric interferometry dust rings
       const ring = i % 4;
-      const angle = t * Math.PI * 2 * 4 + r1 * 0.1;
-      const r = radius * (0.48 + ring * 0.24) + (r2 - 0.5) * 0.022;
+      const angle = t * Math.PI * 2 * 6 + r1 * 0.06;
+      const r = radius * (0.56 + ring * 0.19) + (r2 - 0.5) * 0.018;
       x = Math.cos(angle) * r;
-      z = Math.sin(angle) * r * 0.75;
+      z = Math.sin(angle) * r * 0.72;
       y =
-        Math.sin(angle * 3.0 + ring * 1.1) * radius * 0.22 +
-        (r3 - 0.5) * 0.03;
+        Math.sin(angle * 3.0 + ring * 1.1) * radius * 0.18 +
+        (r3 - 0.5) * 0.022;
       layer = ring / 3;
     }
 
@@ -165,7 +224,7 @@ function buildSculptureGeometry(
     positions[i * 3 + 2] = z;
 
     phases[i] = r1;
-    sizes[i] = 0.7 + r2 * 1.15;
+    sizes[i] = 0.75 + r2 * 0.95;
     layers[i] = layer;
   }
 
@@ -177,75 +236,54 @@ function buildSculptureGeometry(
   return geo;
 }
 
-function ArchitecturalReticle({
+function AtmosphericHalo({
   radius,
+  accentColor,
   hoverRef,
   revealRef,
   opacityRef,
-  reducedMotion,
 }: {
   radius: number;
+  accentColor: THREE.Color;
   hoverRef: React.MutableRefObject<number>;
   revealRef: React.MutableRefObject<number>;
   opacityRef: React.MutableRefObject<number>;
-  reducedMotion: boolean;
 }) {
-  const reticleRef = useRef<THREE.LineSegments>(null);
+  const { camera } = useThree();
+  const meshRef = useRef<THREE.Mesh>(null);
 
   const { geometry, material } = useMemo(() => {
-    const verts: number[] = [];
-    const r = radius * 1.52;
-    const arcSpan = (68 * Math.PI) / 180;
-    const segsPerArc = 24;
-
-    // Two opposing 68-degree hairline arcs
-    const baseAngles = [Math.PI * 0.15, Math.PI * 1.15];
-    for (const startAngle of baseAngles) {
-      for (let s = 0; s < segsPerArc; s++) {
-        const a0 = startAngle + (s / segsPerArc) * arcSpan;
-        const a1 = startAngle + ((s + 1) / segsPerArc) * arcSpan;
-        verts.push(
-          Math.cos(a0) * r,
-          Math.sin(a0) * r,
-          0,
-          Math.cos(a1) * r,
-          Math.sin(a1) * r,
-          0
-        );
-      }
-    }
-
-    // 4 fine compass tick-marks
-    const tickInner = r * 0.9;
-    const tickOuter = r * 1.12;
-    for (let k = 0; k < 4; k++) {
-      const a = (k * Math.PI) / 2;
-      verts.push(
-        Math.cos(a) * tickInner,
-        Math.sin(a) * tickInner,
-        0,
-        Math.cos(a) * tickOuter,
-        Math.sin(a) * tickOuter,
-        0
-      );
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
-
-    const mat = new THREE.LineBasicMaterial({
-      color: new THREE.Color("#9A958C"),
+    const geo = new THREE.PlaneGeometry(radius * 4.4, radius * 4.4);
+    const mat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.18,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
+      uniforms: {
+        uColor: { value: accentColor.clone() },
+        uOpacity: { value: 0.09 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          vec2 c = vUv - 0.5;
+          float d = length(c) * 2.0;
+          if (d > 1.0) discard;
+          float glow = exp(-d * d * 4.5) * (1.0 - smoothstep(0.6, 1.0, d));
+          gl_FragColor = vec4(uColor, glow * uOpacity);
+        }
+      `,
     });
-
     return { geometry: geo, material: mat };
-  }, [radius]);
-
-  const stoneColor = useMemo(() => new THREE.Color("#9A958C"), []);
-  const goldColor = useMemo(() => new THREE.Color("#D9A76A"), []);
+  }, [radius, accentColor]);
 
   useEffect(() => {
     return () => {
@@ -254,46 +292,55 @@ function ArchitecturalReticle({
     };
   }, [geometry, material]);
 
-  useFrame((state) => {
-    if (!reticleRef.current) return;
-    const h = hoverRef.current;
-    const rev = revealRef.current;
-    const op = opacityRef.current;
-
-    material.color.lerpColors(stoneColor, goldColor, h);
-    material.opacity = THREE.MathUtils.lerp(0.18, 0.72, h) * rev * op;
-
-    const s = 1 + h * 0.12;
-    reticleRef.current.scale.setScalar(s);
-
-    if (!reducedMotion) {
-      const t = state.clock.elapsedTime;
-      reticleRef.current.rotation.z = t * (0.06 + h * 0.18);
-      reticleRef.current.rotation.x = Math.sin(t * 0.25) * 0.14;
-    }
+  useFrame(() => {
+    if (!meshRef.current) return;
+    meshRef.current.quaternion.copy(camera.quaternion);
+    const baseOp = THREE.MathUtils.lerp(0.09, 0.18, hoverRef.current);
+    material.uniforms.uOpacity.value =
+      baseOp * revealRef.current * opacityRef.current;
   });
 
-  return <lineSegments ref={reticleRef} geometry={geometry} material={material} />;
+  return (
+    <mesh
+      ref={meshRef}
+      position={[0, 0, -0.18]}
+      geometry={geometry}
+      material={material}
+    />
+  );
 }
 
 function ProjectSculptureNode({
   node,
   revealRef,
   reducedMotion,
+  isMobile,
   onHoverPositionChange,
 }: {
   node: ConstellationNode;
   revealRef: React.MutableRefObject<number>;
   reducedMotion: boolean;
-  onHoverPositionChange: (pos: THREE.Vector3 | null) => void;
+  isMobile: boolean;
+  onHoverPositionChange: (pos: THREE.Vector3) => void;
 }) {
   const { gl } = useThree();
   const groupRef = useRef<THREE.Group>(null);
-  const sculptureRef = useRef<THREE.Points>(null);
+  const coreMeshRef = useRef<THREE.Mesh>(null);
+  const dustRef = useRef<THREE.Points>(null);
+  const labelWrapRef = useRef<HTMLDivElement>(null);
   const hoverRef = useRef(0);
   const opacityRef = useRef(1);
-  const { isHovered, isActive, hasOtherHover, isDimmed, handlers } =
-    useNodeInteraction(node);
+
+  const {
+    isHovered,
+    isActive,
+    hasOtherHover,
+    isDimmed,
+    onEnter,
+    onLeave,
+    onSelect,
+    handlers,
+  } = useNodeInteraction(node);
 
   const accentColor = useMemo(() => new THREE.Color(node.color), [node.color]);
   const basePos = useMemo(
@@ -307,11 +354,9 @@ function ProjectSculptureNode({
     }
   }, [isHovered, isActive, basePos, onHoverPositionChange]);
 
-  const { particleGeo, particleMat, coreGeo, coreMat } = useMemo(() => {
-    const pGeo = buildSculptureGeometry(
-      node.style ?? "pulse-cloud",
-      node.radius
-    );
+  const { particleGeo, particleMat, coreGeo, coreMat, coreTilt } = useMemo(() => {
+    const style = node.style ?? "pulse-cloud";
+    const pGeo = buildMicroDustGeometry(style, node.radius);
     const pMat = new THREE.ShaderMaterial({
       vertexShader: particleVertexShader,
       fragmentShader: particleFragmentShader,
@@ -329,13 +374,13 @@ function ProjectSculptureNode({
       },
     });
 
-    const cGeo = new THREE.SphereGeometry(node.radius * 0.34, 24, 24);
+    const { geometry: cGeo, tilt } = buildCoreGeometry(style, node.radius);
     const cMat = new THREE.ShaderMaterial({
       vertexShader: coreVertexShader,
       fragmentShader: coreFragmentShader,
       transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      depthWrite: true,
+      blending: THREE.NormalBlending,
       uniforms: {
         uAccentColor: { value: accentColor },
         uHover: { value: 0 },
@@ -348,6 +393,7 @@ function ProjectSculptureNode({
       particleMat: pMat,
       coreGeo: cGeo,
       coreMat: cMat,
+      coreTilt: tilt,
     };
   }, [node.style, node.radius, accentColor, gl]);
 
@@ -373,7 +419,7 @@ function ProjectSculptureNode({
       dt
     );
 
-    const targetOpacity = isDimmed ? 0.16 : hasOtherHover ? 0.58 : 1.0;
+    const targetOpacity = isDimmed ? 0.16 : hasOtherHover ? 0.28 : 1.0;
     opacityRef.current = THREE.MathUtils.damp(
       opacityRef.current,
       targetOpacity,
@@ -391,7 +437,7 @@ function ProjectSculptureNode({
     );
 
     const targetScale =
-      rev * (1.0 + hoverRef.current * 0.22) * (isDimmed ? 0.76 : 1.0);
+      rev * (1.0 + hoverRef.current * 0.16) * (isDimmed ? 0.78 : 1.0);
     const nextScale = THREE.MathUtils.damp(
       groupRef.current.scale.x,
       targetScale,
@@ -410,11 +456,36 @@ function ProjectSculptureNode({
     coreMat.uniforms.uHover.value = hoverRef.current;
     coreMat.uniforms.uOpacity.value = rev * opacityRef.current;
 
-    if (sculptureRef.current && !reducedMotion) {
-      const spinSpeed = 0.14 + hoverRef.current * 0.28;
-      sculptureRef.current.rotation.y = elapsed * spinSpeed;
-      sculptureRef.current.rotation.x =
-        Math.sin(elapsed * 0.35 + node.position[0]) * 0.18;
+    if (!reducedMotion) {
+      const spinSpeed = 0.1 + hoverRef.current * 0.22;
+      if (coreMeshRef.current) {
+        coreMeshRef.current.rotation.y = coreTilt[1] + elapsed * spinSpeed;
+        coreMeshRef.current.rotation.x =
+          coreTilt[0] + Math.sin(elapsed * 0.35 + node.position[0]) * 0.1;
+      }
+      if (dustRef.current) {
+        dustRef.current.rotation.y = elapsed * (spinSpeed * 0.85);
+        dustRef.current.rotation.x =
+          Math.sin(elapsed * 0.28 + node.position[0]) * 0.12;
+      }
+    }
+
+    // Update 3D-projected editorial label directly via DOM ref (zero React re-renders)
+    if (labelWrapRef.current) {
+      const labelReveal = THREE.MathUtils.smoothstep(
+        scrollState.smooth,
+        0.66,
+        0.88
+      );
+      const editorialDim = 1.0 - scrollState.editorialDepth * 0.85;
+      const finalLabelOpacity =
+        isActive || isDimmed
+          ? 0
+          : labelReveal * editorialDim * (hasOtherHover ? 0.28 : 1.0);
+
+      labelWrapRef.current.style.opacity = String(finalLabelOpacity);
+      labelWrapRef.current.style.pointerEvents =
+        finalLabelOpacity > 0.15 ? "auto" : "none";
     }
   });
 
@@ -422,180 +493,69 @@ function ProjectSculptureNode({
     <group ref={groupRef} position={node.position} scale={0}>
       {node.projectId && (
         <mesh {...handlers}>
-          <sphereGeometry args={[0.5, 12, 12]} />
+          <sphereGeometry args={[0.52, 12, 12]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}
-      <mesh geometry={coreGeo} material={coreMat} />
-      <points ref={sculptureRef} geometry={particleGeo} material={particleMat} />
-      <ArchitecturalReticle
+      <AtmosphericHalo
         radius={node.radius}
+        accentColor={accentColor}
         hoverRef={hoverRef}
         revealRef={revealRef}
         opacityRef={opacityRef}
-        reducedMotion={reducedMotion}
       />
+      <mesh
+        ref={coreMeshRef}
+        rotation={coreTilt}
+        geometry={coreGeo}
+        material={coreMat}
+      />
+      <points ref={dustRef} geometry={particleGeo} material={particleMat} />
+
+      {node.projectId && (
+        <Html
+          position={[0, -node.radius * 1.65, 0]}
+          center
+          zIndexRange={[10, 0]}
+        >
+          <div
+            ref={labelWrapRef}
+            style={{ opacity: 0, pointerEvents: "none" }}
+            className="flex flex-col items-center select-none transition-transform duration-300"
+          >
+            <span
+              aria-hidden="true"
+              className="mb-1.5 h-3.5 w-px bg-[var(--accent-amber)]/45"
+            />
+            <button
+              type="button"
+              onClick={onSelect}
+              onMouseEnter={onEnter}
+              onMouseLeave={onLeave}
+              onFocus={onEnter}
+              onBlur={onLeave}
+              className="group flex flex-col items-center text-center focus:outline-none"
+            >
+              <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                {node.indexLabel && (
+                  <span className="text-[10px] tracking-[0.18em] text-[var(--accent-amber)]">
+                    {node.indexLabel}
+                  </span>
+                )}
+                <span className="font-serif text-sm tracking-[-0.01em] text-[var(--fg-pearl)] transition-colors group-hover:text-[var(--accent-amber)] md:text-[15px]">
+                  {node.label}
+                </span>
+              </span>
+              {!isMobile && node.subtitle && (
+                <span className="mt-0.5 whitespace-nowrap text-[9px] tracking-[0.2em] text-[var(--fg-muted)] uppercase">
+                  {node.subtitle}
+                </span>
+              )}
+            </button>
+          </div>
+        </Html>
+      )}
     </group>
-  );
-}
-
-function AnchorStarField({
-  revealRef,
-  opacityRef,
-  reducedMotion,
-}: {
-  revealRef: React.MutableRefObject<number>;
-  opacityRef: React.MutableRefObject<number>;
-  reducedMotion: boolean;
-}) {
-  const { gl } = useThree();
-
-  const { geometry, material } = useMemo(() => {
-    const anchorNodes = CONSTELLATION_NODES.filter((n) => n.kind === "anchor");
-    const dustCount = 45;
-    const total = anchorNodes.length + dustCount;
-
-    const positions = new Float32Array(total * 3);
-    const phases = new Float32Array(total);
-    const sizes = new Float32Array(total);
-    const colors = new Float32Array(total * 3);
-
-    anchorNodes.forEach((node, idx) => {
-      positions[idx * 3] = node.position[0];
-      positions[idx * 3 + 1] = node.position[1];
-      positions[idx * 3 + 2] = node.position[2];
-      phases[idx] = seededRandom(idx + 11);
-      sizes[idx] = 1.65 + node.radius * 18.0;
-      const c = new THREE.Color(node.color);
-      colors[idx * 3] = c.r;
-      colors[idx * 3 + 1] = c.g;
-      colors[idx * 3 + 2] = c.b;
-    });
-
-    const dustPalette = [
-      new THREE.Color("#F2EFE9"),
-      new THREE.Color("#D9A76A"),
-      new THREE.Color("#9A958C"),
-    ];
-
-    for (let i = 0; i < dustCount; i++) {
-      const idx = anchorNodes.length + i;
-      const rx = seededRandom(i * 4.3 + 19);
-      const ry = seededRandom(i * 6.1 + 29);
-      const rz = seededRandom(i * 8.7 + 37);
-
-      positions[idx * 3] = (rx - 0.5) * 6.8;
-      positions[idx * 3 + 1] = (ry - 0.5) * 3.8;
-      positions[idx * 3 + 2] = -8.0 - rz * 4.6;
-      phases[idx] = seededRandom(i * 2.9 + 41);
-      sizes[idx] = 0.75 + seededRandom(i * 5.1) * 0.9;
-
-      const c = dustPalette[i % dustPalette.length];
-      colors[idx * 3] = c.r;
-      colors[idx * 3 + 1] = c.g;
-      colors[idx * 3 + 2] = c.b;
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
-    geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
-    geo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
-
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: starVertexShader,
-      fragmentShader: starFragmentShader,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uReveal: { value: 0 },
-        uPixelRatio: { value: Math.min(gl.getPixelRatio(), 2) },
-        uOpacity: { value: 1 },
-      },
-    });
-
-    return { geometry: geo, material: mat };
-  }, [gl]);
-
-  useEffect(() => {
-    return () => {
-      geometry.dispose();
-      material.dispose();
-    };
-  }, [geometry, material]);
-
-  useFrame((state) => {
-    material.uniforms.uTime.value = reducedMotion
-      ? 0
-      : state.clock.elapsedTime;
-    material.uniforms.uReveal.value = revealRef.current;
-    material.uniforms.uOpacity.value = opacityRef.current;
-  });
-
-  return <points geometry={geometry} material={material} frustumCulled={false} />;
-}
-
-function CelestialMeridian({
-  revealRef,
-  opacityRef,
-}: {
-  revealRef: React.MutableRefObject<number>;
-  opacityRef: React.MutableRefObject<number>;
-}) {
-  const { geometry, material } = useMemo(() => {
-    const segments = 96;
-    const radius = 3.4;
-    const verts: number[] = [];
-
-    for (let i = 0; i < segments; i++) {
-      const a0 = (i / segments) * Math.PI * 2;
-      const a1 = ((i + 1) / segments) * Math.PI * 2;
-      // Leave subtle architectural gaps along the meridian ring
-      if (i % 16 === 0 || i % 16 === 1) continue;
-      verts.push(
-        Math.cos(a0) * radius,
-        Math.sin(a0) * radius * 0.62,
-        0,
-        Math.cos(a1) * radius,
-        Math.sin(a1) * radius * 0.62,
-        0
-      );
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
-
-    const mat = new THREE.LineBasicMaterial({
-      color: new THREE.Color("#9A958C"),
-      transparent: true,
-      opacity: 0.06,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-
-    return { geometry: geo, material: mat };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      geometry.dispose();
-      material.dispose();
-    };
-  }, [geometry, material]);
-
-  useFrame(() => {
-    material.opacity = 0.06 * revealRef.current * opacityRef.current;
-  });
-
-  return (
-    <lineSegments
-      position={[0, 0.12, -10.8]}
-      rotation={[0.24, -0.1, 0.08]}
-      geometry={geometry}
-      material={material}
-    />
   );
 }
 
@@ -613,6 +573,11 @@ export function ConstellationNetwork() {
   const hasFocusSmoothRef = useRef(0);
   const isMobile = size.width < 768;
 
+  const primaryNodes = useMemo(
+    () => CONSTELLATION_NODES.filter((n) => n.kind === "primary"),
+    []
+  );
+
   useEffect(() => {
     if (isMobile || reducedMotion) return;
     const onPointerMove = (e: PointerEvent) => {
@@ -625,66 +590,38 @@ export function ConstellationNetwork() {
     return () => window.removeEventListener("pointermove", onPointerMove);
   }, [gl, isMobile, reducedMotion]);
 
-  // Curved 3D Bézier kintsugi filaments
+  // One monumental 3D kintsugi spline connecting 01 -> 02 -> 03 -> 04
   const { lineGeo, lineMat } = useMemo(() => {
-    const segsPerEdge = 28;
-    const totalSegments = CONSTELLATION_EDGES.length * segsPerEdge;
-    const positions = new Float32Array(totalSegments * 2 * 3);
-    const progress = new Float32Array(totalSegments * 2);
-    const seeds = new Float32Array(totalSegments * 2);
+    const waypoints = [
+      new THREE.Vector3(-2.85, 0.12, -9.2),
+      ...primaryNodes.map((n) => new THREE.Vector3(...n.position)),
+      new THREE.Vector3(2.85, 0.08, -9.6),
+    ];
 
-    const aVec = new THREE.Vector3();
-    const bVec = new THREE.Vector3();
-    const mid = new THREE.Vector3();
-    const dir = new THREE.Vector3();
-    const perp = new THREE.Vector3();
-    const ctrl = new THREE.Vector3();
-    const up = new THREE.Vector3(0, 0, 1);
+    const curve = new THREE.CatmullRomCurve3(waypoints, false, "catmullrom", 0.55);
+    const segments = 180;
+    const pts = curve.getPoints(segments);
 
-    let writeIdx = 0;
+    const positions = new Float32Array(segments * 2 * 3);
+    const progress = new Float32Array(segments * 2);
+    const seeds = new Float32Array(segments * 2);
 
-    CONSTELLATION_EDGES.forEach(([aIdx, bIdx], i) => {
-      aVec.set(...CONSTELLATION_NODES[aIdx].position);
-      bVec.set(...CONSTELLATION_NODES[bIdx].position);
+    for (let s = 0; s < segments; s++) {
+      const p0 = pts[s];
+      const p1 = pts[s + 1];
 
-      mid.addVectors(aVec, bVec).multiplyScalar(0.5);
-      dir.subVectors(bVec, aVec);
-      const len = dir.length();
-      perp.crossVectors(dir.normalize(), up).normalize();
+      positions[s * 6] = p0.x;
+      positions[s * 6 + 1] = p0.y;
+      positions[s * 6 + 2] = p0.z;
+      positions[s * 6 + 3] = p1.x;
+      positions[s * 6 + 4] = p1.y;
+      positions[s * 6 + 5] = p1.z;
 
-      const bowSign = i % 2 === 0 ? 1 : -1;
-      const bowAmount = len * (0.09 + seededRandom(i * 3.7) * 0.08) * bowSign;
-      const zBow = 0.16 + seededRandom(i * 5.3) * 0.18;
-
-      ctrl.copy(mid).addScaledVector(perp, bowAmount);
-      ctrl.z += zBow * bowSign;
-
-      const curve = new THREE.QuadraticBezierCurve3(
-        aVec.clone(),
-        ctrl.clone(),
-        bVec.clone()
-      );
-      const pts = curve.getPoints(segsPerEdge);
-      const seed = (i * 0.37) % 1;
-
-      for (let s = 0; s < segsPerEdge; s++) {
-        const p0 = pts[s];
-        const p1 = pts[s + 1];
-
-        positions[writeIdx * 6] = p0.x;
-        positions[writeIdx * 6 + 1] = p0.y;
-        positions[writeIdx * 6 + 2] = p0.z;
-        positions[writeIdx * 6 + 3] = p1.x;
-        positions[writeIdx * 6 + 4] = p1.y;
-        positions[writeIdx * 6 + 5] = p1.z;
-
-        progress[writeIdx * 2] = s / segsPerEdge;
-        progress[writeIdx * 2 + 1] = (s + 1) / segsPerEdge;
-        seeds[writeIdx * 2] = seed;
-        seeds[writeIdx * 2 + 1] = seed;
-        writeIdx++;
-      }
-    });
+      progress[s * 2] = s / segments;
+      progress[s * 2 + 1] = (s + 1) / segments;
+      seeds[s * 2] = 0;
+      seeds[s * 2 + 1] = 0;
+    }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -706,7 +643,7 @@ export function ConstellationNetwork() {
     });
 
     return { lineGeo: geo, lineMat: mat };
-  }, []);
+  }, [primaryNodes]);
 
   useEffect(() => {
     return () => {
@@ -715,10 +652,8 @@ export function ConstellationNetwork() {
     };
   }, [lineGeo, lineMat]);
 
-  const handleHoverPositionChange = (pos: THREE.Vector3 | null) => {
-    if (pos) {
-      focusPosRef.current.copy(pos);
-    }
+  const handleHoverPositionChange = (pos: THREE.Vector3) => {
+    focusPosRef.current.copy(pos);
   };
 
   useFrame((state, delta) => {
@@ -736,7 +671,7 @@ export function ConstellationNetwork() {
 
     const focusedId = activeProjectId ?? hoveredProjectId;
     if (focusedId) {
-      const node = CONSTELLATION_NODES.find((n) => n.projectId === focusedId);
+      const node = primaryNodes.find((n) => n.projectId === focusedId);
       if (node) {
         focusPosRef.current.set(
           node.position[0] * (isMobile ? 0.46 : 1),
@@ -763,8 +698,8 @@ export function ConstellationNetwork() {
       groupRef.current.scale.set(isMobile ? 0.46 : 1, isMobile ? 0.88 : 1, 1);
 
       if (!isMobile && !reducedMotion && !activeProjectId) {
-        const targetRotY = pointerNdc.current.x * 0.04;
-        const targetRotX = -pointerNdc.current.y * 0.03;
+        const targetRotY = pointerNdc.current.x * 0.035;
+        const targetRotX = -pointerNdc.current.y * 0.025;
         groupRef.current.rotation.y = THREE.MathUtils.damp(
           groupRef.current.rotation.y,
           targetRotY,
@@ -794,23 +729,12 @@ export function ConstellationNetwork() {
     }
   });
 
-  const primaryNodes = useMemo(
-    () => CONSTELLATION_NODES.filter((n) => n.kind === "primary"),
-    []
-  );
-
   return (
     <group ref={groupRef}>
-      <CelestialMeridian revealRef={revealRef} opacityRef={dimRef} />
       <lineSegments
         geometry={lineGeo}
         material={lineMat}
         frustumCulled={false}
-      />
-      <AnchorStarField
-        revealRef={revealRef}
-        opacityRef={dimRef}
-        reducedMotion={reducedMotion}
       />
 
       {primaryNodes.map((node) => (
@@ -819,6 +743,7 @@ export function ConstellationNetwork() {
           node={node}
           revealRef={revealRef}
           reducedMotion={reducedMotion}
+          isMobile={isMobile}
           onHoverPositionChange={handleHoverPositionChange}
         />
       ))}

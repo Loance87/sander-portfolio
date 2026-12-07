@@ -1,7 +1,9 @@
 export interface ConstellationNode {
   id: string;
   projectId?: string;
+  indexLabel?: string;
   label?: string;
+  subtitle?: string;
   position: [number, number, number];
   kind: "primary" | "anchor";
   style?: "pulse-cloud" | "crystalline-dossier" | "orbit-lattice" | "prism-signal";
@@ -14,36 +16,42 @@ export const CONSTELLATION_NODES: ConstellationNode[] = [
   {
     id: "node-aethergrid",
     projectId: "aethergrid",
+    indexLabel: "01",
     label: "AetherGrid",
-    position: [-1.55, 0.36, -8.5],
+    subtitle: "Audio · WebGL",
+    position: [-1.78, 0.42, -8.5],
     kind: "primary",
     style: "pulse-cloud",
     color: "#D9A76A",
-    radius: 0.26,
+    radius: 0.34,
   },
   // 1: Primary Project 2 — DNR Recherche
   {
     id: "node-dnr",
     projectId: "dnr-recherche",
+    indexLabel: "02",
     label: "DNR Recherche",
-    position: [1.62, -0.14, -9.5],
+    subtitle: "AI · Forensics",
+    position: [-0.52, -0.26, -9.4],
     kind: "primary",
     style: "crystalline-dossier",
     color: "#9FB9CC",
-    radius: 0.26,
+    radius: 0.32,
   },
   // 2: Primary Project 3 — DeckGuard
   {
     id: "node-deckguard",
     projectId: "deckguard",
+    indexLabel: "03",
     label: "DeckGuard",
-    position: [0.16, 0.96, -10.8],
+    subtitle: "Web · SaaS",
+    position: [0.66, 0.56, -10.1],
     kind: "primary",
     style: "orbit-lattice",
-    color: "#DEC49A",
-    radius: 0.23,
+    color: "#E2C496",
+    radius: 0.32,
   },
-  // 3..4: Secondary constellation star nodes
+  // 3..4: Secondary constellation star nodes (used by hero-to-network morph targets)
   {
     id: "star-1",
     position: [-2.85, 1.15, -10.4],
@@ -62,12 +70,14 @@ export const CONSTELLATION_NODES: ConstellationNode[] = [
   {
     id: "node-seo-geo",
     projectId: "seo-geo-optimizer",
+    indexLabel: "04",
     label: "SEO / GEO Optimizer",
-    position: [-0.44, -0.58, -8.3],
+    subtitle: "SEO · GEO",
+    position: [1.82, -0.18, -8.9],
     kind: "primary",
     style: "prism-signal",
     color: "#8DBBB0",
-    radius: 0.23,
+    radius: 0.32,
   },
   {
     id: "star-4",
