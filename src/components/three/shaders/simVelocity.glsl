@@ -6,6 +6,9 @@ uniform sampler2D uPosTex;
 uniform sampler2D uVelTex;
 uniform sampler2D uHomeTex;
 uniform sampler2D uTargetTex;
+uniform sampler2D uFinaleTex;
+uniform float uFinale;
+uniform float uFinaleScaleX;
 uniform vec3 uMouse3D;
 uniform vec2 uMouseVel;
 uniform float uHoverActive;
@@ -59,7 +62,9 @@ void main() {
   vec3 homePos = homeData.xyz;
   vec3 targetPos = texture2D(uTargetTex, vUv).xyz;
 
-  vec3 desiredPos = mix(homePos, targetPos, uNetworkForm);
+  vec3 finalePos = texture2D(uFinaleTex, vUv).xyz;
+  finalePos.x *= uFinaleScaleX;
+  vec3 desiredPos = mix(mix(homePos, targetPos, uNetworkForm), finalePos, uFinale);
 
   if (uReducedMotion > 0.5) {
     gl_FragColor = vec4((desiredPos - pos) * 8.0, 0.0);
@@ -75,6 +80,7 @@ void main() {
   float baseSpring = mix(2.2, 6.2, uIntroProgress);
   float springStrength = mix(baseSpring, 1.25, burst * 0.84);
   springStrength = mix(springStrength, 4.4, uNetworkForm);
+  springStrength = mix(springStrength, 3.2, uFinale);
 
   vec3 toDesired = desiredPos - pos;
   vel += toDesired * springStrength * dt;

@@ -19,10 +19,13 @@ export default function HomePage() {
           <HeroSection />
           <JourneySection />
         </div>
-        <div className="relative z-20 bg-gradient-to-b from-transparent via-[var(--bg-ink)]/75 to-[var(--bg-void)]/90">
+        <div className="relative z-20 bg-gradient-to-b from-transparent via-[var(--bg-ink)]/75 to-transparent">
           <StorySection />
           <SkillsSection />
           <ProcessSection />
+        </div>
+        {/* No backdrop here: the particle finale forms behind the contact heading */}
+        <div className="relative z-20">
           <ContactSection />
         </div>
       </main>

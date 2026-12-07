@@ -7,6 +7,9 @@ import { scrollState } from "@/lib/scrollState";
 import { CONSTELLATION_NODES } from "@/lib/constellation";
 import { usePortfolioStore } from "@/store/usePortfolioStore";
 
+const FINALE_POS = new THREE.Vector3(0, 0, 2.4);
+const FINALE_LOOK = new THREE.Vector3(0, 0.1, -2.0);
+
 export function CameraRig() {
   const { camera, gl, size } = useThree();
   const reducedMotion = usePortfolioStore((s) => s.reducedMotion);
@@ -75,6 +78,13 @@ export function CameraRig() {
         const networkWeight = THREE.MathUtils.smoothstep(t, 0.45, 0.9);
         tempPos.x += pointerNdc.current.x * 0.18 * networkWeight;
         tempPos.y += pointerNdc.current.y * 0.12 * networkWeight;
+      }
+
+      // Contact finale: settle into a calm frontal view of the particle horizon
+      const finale = scrollState.finale;
+      if (finale > 0) {
+        tempPos.lerp(FINALE_POS, finale);
+        tempLook.lerp(FINALE_LOOK, finale);
       }
     }
 

@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { usePortfolioStore } from "@/store/usePortfolioStore";
 import { scrollState } from "@/lib/scrollState";
 import { CONSTELLATION_NODES } from "@/lib/constellation";
-import { transitBoost } from "@/lib/signature";
+import { finalePoint, transitBoost } from "@/lib/signature";
 import simQuadVertex from "./shaders/simQuadVertex.glsl";
 import simPositionShader from "./shaders/simPosition.glsl";
 import simVelocityShader from "./shaders/simVelocity.glsl";
@@ -195,6 +195,9 @@ export function ParticlePortrait() {
         uScrollDissolve: { value: 0 },
         uNetworkForm: { value: 0 },
         uTransit: { value: 0 },
+        uFinaleTex: { value: null },
+        uFinale: { value: 0 },
+        uFinaleScaleX: { value: 1 },
         uReducedMotion: { value: reducedMotion ? 1 : 0 },
       },
     });
@@ -233,6 +236,7 @@ export function ParticlePortrait() {
         uNetworkForm: { value: 0 },
         uSceneDim: { value: 1 },
         uTransit: { value: 0 },
+        uFinale: { value: 0 },
         uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
         uPointSize: { value: simSize >= 280 ? 2.05 : simSize >= 200 ? 2.65 : 3.5 },
       },
@@ -251,6 +255,7 @@ export function ParticlePortrait() {
       particleMat,
       homeTex: null as THREE.DataTexture | null,
       targetTex: null as THREE.DataTexture | null,
+      finaleTex: null as THREE.DataTexture | null,
       portraitTex: null as THREE.DataTexture | null,
       depthTex: null as THREE.DataTexture | null,
     };
@@ -274,6 +279,7 @@ export function ParticlePortrait() {
         const count = simSize * simSize;
         const homeData = new Float32Array(count * 4);
         const targetData = new Float32Array(count * 4);
+        const finaleData = new Float32Array(count * 4);
         const initPosData = new Float32Array(count * 4);
         const zeroVelData = new Float32Array(count * 4);
 
@@ -353,6 +359,13 @@ export function ParticlePortrait() {
             targetData[idx * 4 + 2] = tz;
             targetData[idx * 4 + 3] = mask;
 
+            // Random angle: only silhouette particles are active, so index order would fill just one arc
+            const [fx, fy, fz] = finalePoint(Math.random() * count, count, Math.random(), Math.random());
+            finaleData[idx * 4] = fx;
+            finaleData[idx * 4 + 1] = fy;
+            finaleData[idx * 4 + 2] = fz;
+            finaleData[idx * 4 + 3] = mask;
+
             if (mask > 0.02) activeCount++;
 
             if (reducedMotion) {
@@ -407,6 +420,7 @@ export function ParticlePortrait() {
 
         const homeTex = makeFloatTex(homeData);
         const targetTex = makeFloatTex(targetData);
+        const finaleTex = makeFloatTex(finaleData);
         const initPosTex = makeFloatTex(initPosData);
         const zeroVelTex = makeFloatTex(zeroVelData);
         const portraitTex = makeColorTex(portraitBytes);
@@ -447,12 +461,14 @@ export function ParticlePortrait() {
 
         gpu.homeTex = homeTex;
         gpu.targetTex = targetTex;
+        gpu.finaleTex = finaleTex;
         gpu.portraitTex = portraitTex;
         gpu.depthTex = depthTex;
 
         gpu.posMat.uniforms.uHomeTex.value = homeTex;
         gpu.velMat.uniforms.uHomeTex.value = homeTex;
         gpu.velMat.uniforms.uTargetTex.value = targetTex;
+        gpu.velMat.uniforms.uFinaleTex.value = finaleTex;
         gpu.particleMat.uniforms.uHomeTex.value = homeTex;
         gpu.particleMat.uniforms.uPortraitTex.value = portraitTex;
         gpu.particleMat.uniforms.uDepthTex.value = depthTex;
@@ -482,6 +498,7 @@ export function ParticlePortrait() {
       gpu.particleMat.dispose();
       gpu.homeTex?.dispose();
       gpu.targetTex?.dispose();
+      gpu.finaleTex?.dispose();
       gpu.portraitTex?.dispose();
       gpu.depthTex?.dispose();
     };
@@ -633,6 +650,10 @@ export function ParticlePortrait() {
     gpu.velMat.uniforms.uScrollDissolve.value = scrollDissolve;
     gpu.velMat.uniforms.uNetworkForm.value = networkForm;
     gpu.velMat.uniforms.uTransit.value = transit;
+    gpu.velMat.uniforms.uFinale.value = reducedMotion
+      ? scrollState.finale
+      : THREE.MathUtils.damp(gpu.velMat.uniforms.uFinale.value, scrollState.finale, 3.5, dt);
+    gpu.velMat.uniforms.uFinaleScaleX.value = isDesktop ? 1.0 : 0.5;
     gpu.velMat.uniforms.uReducedMotion.value = reducedMotion ? 1 : 0;
 
     const prevTarget = gl.getRenderTarget();
@@ -656,12 +677,18 @@ export function ParticlePortrait() {
     // 3. Bind updated textures & uniforms to render shader
     const basePointSize = simSize >= 280 ? 2.05 : simSize >= 200 ? 2.65 : 3.5;
     const activeProjectId = usePortfolioStore.getState().activeProjectId;
-    const editorialDim = 1.0 - scrollState.editorialDepth * 0.68;
+    // The finale lifts the editorial dim again so the closing horizon shines behind Contact
+    const editorialDim = THREE.MathUtils.lerp(
+      1.0 - scrollState.editorialDepth * 0.68,
+      1.0,
+      scrollState.finale
+    );
     const targetDim = activeProjectId ? 0.24 : editorialDim;
     gpu.particleMat.uniforms.uPosTex.value = gpu.posRT[writeIdx].texture;
     gpu.particleMat.uniforms.uVelTex.value = gpu.velRT[writeIdx].texture;
     gpu.particleMat.uniforms.uNetworkForm.value = networkForm;
     gpu.particleMat.uniforms.uTransit.value = transit;
+    gpu.particleMat.uniforms.uFinale.value = gpu.velMat.uniforms.uFinale.value;
     gpu.particleMat.uniforms.uSceneDim.value = THREE.MathUtils.damp(
       gpu.particleMat.uniforms.uSceneDim.value,
       targetDim,

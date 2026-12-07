@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { usePortfolioStore, type ActiveChapter } from "@/store/usePortfolioStore";
 import { getTargetScrollY, scrollState, type NavTarget } from "@/lib/scrollState";
+import { finaleProgress } from "@/lib/signature";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -91,6 +92,11 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
         0,
         Math.min(1, pastRunway / Math.max(window.innerHeight * 0.65, 1))
       );
+
+      const contactEl = document.getElementById("contact");
+      scrollState.finale = contactEl
+        ? finaleProgress(contactEl.getBoundingClientRect().top, window.innerHeight)
+        : 0;
 
       const nextChapter = detectChapter(scrollY, runwayMax);
       if (nextChapter !== lastChapter) {

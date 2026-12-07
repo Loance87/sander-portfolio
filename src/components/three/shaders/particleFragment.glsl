@@ -2,6 +2,7 @@ precision highp float;
 
 uniform float uNetworkForm;
 uniform float uSceneDim;
+uniform float uFinale;
 
 varying vec3 vColor;
 varying float vSpeed;
@@ -45,12 +46,13 @@ void main() {
 
   vec3 finalColor = mix(heroColor, networkColor, uNetworkForm);
 
-  float swarmKeep = mix(1.0, smoothstep(0.45, 0.58, vKeep), uNetworkForm);
+  float swarmKeep = mix(1.0, smoothstep(0.45, 0.58, vKeep), uNetworkForm * (1.0 - uFinale));
   float heroAlpha = shape * vAlpha * (0.22 + pow(luma, 1.0) * 0.56 + goldness * 0.42 + motionEnergy * 0.25);
   float networkAlpha = shape * vAlpha * (0.14 + luma * 0.22) * swarmKeep;
   // Light streaks while the particles travel between portrait and network
   float transitGlow = 1.0 + vTransit * (0.35 + clamp(vSpeed * 0.2, 0.0, 0.9));
-  float alpha = mix(heroAlpha, networkAlpha, uNetworkForm) * uSceneDim * transitGlow;
+  float finaleGlow = 1.0 + uFinale * 1.4;
+  float alpha = mix(heroAlpha, networkAlpha, uNetworkForm) * uSceneDim * transitGlow * finaleGlow;
 
   if (alpha < 0.012) discard;
 

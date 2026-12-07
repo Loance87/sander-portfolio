@@ -663,7 +663,7 @@ export function ConstellationNetwork() {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const reveal = THREE.MathUtils.smoothstep(scrollState.smooth, 0.42, 0.84);
-    const editorialDim = 1.0 - scrollState.editorialDepth * 0.72;
+    const editorialDim = (1.0 - scrollState.editorialDepth * 0.72) * (1.0 - scrollState.finale);
 
     revealRef.current = reveal * (activeProjectId ? 1.0 : editorialDim);
     dimRef.current = THREE.MathUtils.damp(
