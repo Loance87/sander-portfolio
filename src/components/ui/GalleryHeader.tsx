@@ -35,7 +35,7 @@ export function GalleryHeader() {
   };
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 py-4 md:px-12 md:py-7">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between bg-gradient-to-b from-[var(--bg-void)]/90 via-[var(--bg-void)]/50 to-transparent px-4 py-4 md:px-12 md:py-7">
       <a href="#main-content" className="skip-link visually-hidden pointer-events-auto">
         {t.skipToContent}
       </a>
