@@ -18,8 +18,9 @@ void main() {
 
   float luma = dot(vColor, vec3(0.299, 0.587, 0.114));
 
-  vec3 cyanTint = vec3(0.18, 0.84, 0.98);
-  vec3 finalColor = mix(vColor, cyanTint, 0.18) * (0.82 + luma * 0.58);
+  // Source photo is cyan; keep its luminance and recolour it warm to match the amber/pearl palette.
+  vec3 warmTint = vec3(0.85, 0.65, 0.42);
+  vec3 finalColor = mix(vec3(luma), warmTint * (0.25 + luma * 1.3), 0.7) * (0.82 + luma * 0.58);
 
   float alpha = shape * vAlpha * (0.38 + luma * 0.42) * uOpacity;
   if (alpha < 0.01) discard;

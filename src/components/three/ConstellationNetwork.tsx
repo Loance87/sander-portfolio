@@ -477,13 +477,17 @@ function ProjectSculptureNode({
         0.66,
         0.88
       );
-      const editorialDim = 1.0 - scrollState.editorialDepth * 0.85;
+      // Fully hide labels once the editorial sections take over, so no ghost text sits behind them.
+      const editorialDim =
+        (1.0 - scrollState.editorialDepth * 0.85) *
+        (1.0 - THREE.MathUtils.smoothstep(scrollState.editorialDepth, 0.15, 0.3));
       const finalLabelOpacity =
         isActive || isDimmed
           ? 0
           : labelReveal * editorialDim * (hasOtherHover ? 0.28 : 1.0);
 
       labelWrapRef.current.style.opacity = String(finalLabelOpacity);
+      labelWrapRef.current.style.visibility = finalLabelOpacity < 0.01 ? "hidden" : "visible";
       labelWrapRef.current.style.pointerEvents =
         finalLabelOpacity > 0.15 ? "auto" : "none";
     }
