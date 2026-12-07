@@ -15,8 +15,6 @@ import lineVertexShader from "./shaders/constellationLineVertex.glsl";
 import lineFragmentShader from "./shaders/constellationLineFragment.glsl";
 import particleVertexShader from "./shaders/constellationParticleVertex.glsl";
 import particleFragmentShader from "./shaders/constellationParticleFragment.glsl";
-import coreVertexShader from "./shaders/constellationCoreVertex.glsl";
-import coreFragmentShader from "./shaders/constellationCoreFragment.glsl";
 
 function seededRandom(seed: number): number {
   const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
@@ -93,52 +91,91 @@ function useNodeInteraction(node: ConstellationNode) {
   };
 }
 
+const TAU = Math.PI * 2;
+
+/** Horizontal ellipse at height y, as line-segment pairs. */
+function pushRing(out: number[], rx: number, rz: number, y: number, n = 56) {
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * TAU;
+    const a1 = ((i + 1) / n) * TAU;
+    out.push(Math.cos(a0) * rx, y, Math.sin(a0) * rz, Math.cos(a1) * rx, y, Math.sin(a1) * rz);
+  }
+}
+
+/** Circle in the XY plane (faces the camera), as line-segment pairs. */
+function pushCircleXY(out: number[], r: number, n = 56) {
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * TAU;
+    const a1 = ((i + 1) / n) * TAU;
+    out.push(Math.cos(a0) * r, Math.sin(a0) * r, 0, Math.cos(a1) * r, Math.sin(a1) * r, 0);
+  }
+}
+
+/** Thin amber line glyph per project, drawn as THREE.LineSegments. */
 function buildCoreGeometry(
   style: NonNullable<ConstellationNode["style"]>,
-  radius: number
+  R: number
 ): { geometry: THREE.BufferGeometry; tilt: [number, number, number] } {
+  const v: number[] = [];
+  let tilt: [number, number, number];
+
   if (style === "pulse-cloud") {
-    return {
-      geometry: new THREE.TorusKnotGeometry(
-        radius * 0.48,
-        radius * 0.12,
-        96,
-        18,
-        2,
-        3
-      ),
-      tilt: [0.32, 0.2, 0.12],
-    };
+    // AetherGrid: a stack of rings whose radii trace a sound pulse
+    const pulse = [0.18, 0.42, 0.72, 1, 0.64, 0.86, 0.38, 0.16];
+    pulse.forEach((a, i) => {
+      const y = (i / (pulse.length - 1) - 0.5) * R * 1.25;
+      pushRing(v, R * 0.6 * a, R * 0.6 * a, y);
+    });
+    tilt = [0.32, 0.2, 0.12];
+  } else if (style === "crystalline-dossier") {
+    // DNR Recherche: hexagonal crystal (bipyramid) with an inner core axis
+    const h = R * 0.78;
+    const r = R * 0.4;
+    const eq: [number, number, number][] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      eq.push([Math.cos(a) * r, h * 0.18, Math.sin(a) * r]);
+    }
+    eq.forEach((p, i) => {
+      const q = eq[(i + 1) % 6];
+      v.push(...p, ...q, ...p, 0, h, 0, ...p, 0, -h * 0.82, 0);
+    });
+    v.push(0, h * 0.55, 0, 0, -h * 0.5, 0);
+    tilt = [0.18, 0.35, -0.14];
+  } else if (style === "orbit-lattice") {
+    // DeckGuard: three stacked slides, the front one carries a check mark
+    const w = R * 0.62;
+    const hh = R * 0.42;
+    for (let k = 0; k < 3; k++) {
+      const ox = (k - 1) * R * 0.16;
+      const oy = (1 - k) * R * 0.13;
+      const oz = (k - 1) * R * 0.26;
+      const c = [
+        [ox - w, oy - hh], [ox + w, oy - hh], [ox + w, oy + hh], [ox - w, oy + hh],
+      ];
+      c.forEach((p, i) => {
+        const q = c[(i + 1) % 4];
+        v.push(p[0], p[1], oz, q[0], q[1], oz);
+      });
+    }
+    const fx = R * 0.16, fy = -R * 0.13, fz = R * 0.26;
+    v.push(
+      fx - R * 0.2, fy, fz, fx - R * 0.05, fy - R * 0.15, fz,
+      fx - R * 0.05, fy - R * 0.15, fz, fx + R * 0.24, fy + R * 0.17, fz
+    );
+    tilt = [0.25, 0.2, 0.06];
+  } else {
+    // SEO/GEO: concentric signal rings around a crosshair
+    [0.22, 0.48, 0.74].forEach((r) => pushCircleXY(v, R * r));
+    const c = R * 0.92;
+    const g = R * 0.1;
+    v.push(-c, 0, 0, -g, 0, 0, g, 0, 0, c, 0, 0, 0, -c, 0, 0, -g, 0, 0, g, 0, 0, c, 0);
+    tilt = [0.22, -0.25, 0.1];
   }
-  if (style === "crystalline-dossier") {
-    return {
-      geometry: new THREE.CylinderGeometry(
-        radius * 0.24,
-        radius * 0.34,
-        radius * 1.15,
-        6
-      ),
-      tilt: [0.18, 0.35, -0.14],
-    };
-  }
-  if (style === "orbit-lattice") {
-    return {
-      geometry: new THREE.CylinderGeometry(
-        radius * 0.62,
-        radius * 0.62,
-        radius * 0.11,
-        48
-      ),
-      tilt: [0.55, 0.2, 0.18],
-    };
-  }
-  // prism-signal
-  const geo = new THREE.IcosahedronGeometry(radius * 0.48, 1);
-  geo.scale(1, 1, 0.68);
-  return {
-    geometry: geo,
-    tilt: [0.22, -0.25, 0.1],
-  };
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+  return { geometry, tilt };
 }
 
 function buildMicroDustGeometry(
@@ -325,7 +362,7 @@ function ProjectSculptureNode({
 }) {
   const { gl } = useThree();
   const groupRef = useRef<THREE.Group>(null);
-  const coreMeshRef = useRef<THREE.Mesh>(null);
+  const coreMeshRef = useRef<THREE.LineSegments>(null);
   const dustRef = useRef<THREE.Points>(null);
   const labelWrapRef = useRef<HTMLDivElement>(null);
   const hoverRef = useRef(0);
@@ -375,17 +412,12 @@ function ProjectSculptureNode({
     });
 
     const { geometry: cGeo, tilt } = buildCoreGeometry(style, node.radius);
-    const cMat = new THREE.ShaderMaterial({
-      vertexShader: coreVertexShader,
-      fragmentShader: coreFragmentShader,
+    // Warm the project colour towards amber; >1 so the thin lines catch the bloom.
+    const cMat = new THREE.LineBasicMaterial({
+      color: accentColor.clone().lerp(new THREE.Color("#D9A76A"), 0.45).multiplyScalar(1.8),
       transparent: true,
-      depthWrite: true,
-      blending: THREE.NormalBlending,
-      uniforms: {
-        uAccentColor: { value: accentColor },
-        uHover: { value: 0 },
-        uOpacity: { value: 1 },
-      },
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
     });
 
     return {
@@ -453,8 +485,7 @@ function ProjectSculptureNode({
     particleMat.uniforms.uScale.value = nextScale;
     particleMat.uniforms.uOpacity.value = opacityRef.current;
 
-    coreMat.uniforms.uHover.value = hoverRef.current;
-    coreMat.uniforms.uOpacity.value = rev * opacityRef.current;
+    coreMat.opacity = rev * opacityRef.current * (0.7 + hoverRef.current * 0.3);
 
     if (!reducedMotion) {
       const spinSpeed = 0.1 + hoverRef.current * 0.22;
@@ -508,7 +539,7 @@ function ProjectSculptureNode({
         revealRef={revealRef}
         opacityRef={opacityRef}
       />
-      <mesh
+      <lineSegments
         ref={coreMeshRef}
         rotation={coreTilt}
         geometry={coreGeo}
