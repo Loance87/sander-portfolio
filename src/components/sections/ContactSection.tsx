@@ -15,22 +15,9 @@ export function ContactSection() {
     <footer
       id="contact"
       aria-labelledby="contact-heading"
-      className="relative mx-auto max-w-[1440px] overflow-hidden border-t border-[var(--border-hairline)] px-5 pt-20 pb-16 md:px-12 md:pt-36 md:pb-20"
+      className="relative mx-auto max-w-[1440px] border-t border-[var(--border-hairline)] px-5 pt-20 pb-16 md:px-12 md:pt-36 md:pb-20"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 select-none"
-      >
-        <img
-          src="/og-bg.jpg"
-          alt=""
-          className="h-full w-full object-cover object-right opacity-35 md:opacity-65"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-void)] via-[var(--bg-void)]/75 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-void)] via-transparent to-[var(--bg-void)]" />
-      </div>
-
-      <div className="relative z-10 max-w-3xl">
+      <div className="max-w-3xl">
         <p className="text-xs tracking-[0.22em] text-[var(--accent-amber)] uppercase">
           {t.contact.eyebrow}
         </p>
@@ -90,7 +77,7 @@ export function ContactSection() {
         </div>
       </div>
 
-      <div className="relative z-10 mt-20 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-hairline)] pt-8 pb-24 text-xs tracking-[0.16em] text-[var(--fg-muted)] uppercase sm:flex-row sm:items-center md:mt-24 md:pb-0">
+      <div className="mt-20 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-hairline)] pt-8 pb-24 text-xs tracking-[0.16em] text-[var(--fg-muted)] uppercase sm:flex-row sm:items-center md:mt-24 md:pb-0">
         <span>© {new Date().getFullYear()} {t.name}</span>
         <div className="flex items-center gap-6">
           <span className="hidden sm:inline">{t.role}</span>
