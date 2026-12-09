@@ -6,7 +6,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { usePortfolioStore, type ActiveChapter } from "@/store/usePortfolioStore";
 import { getTargetScrollY, scrollState, type NavTarget } from "@/lib/scrollState";
-import { finaleProgress } from "@/lib/signature";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -93,17 +92,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
         Math.min(1, pastRunway / Math.max(window.innerHeight * 0.65, 1))
       );
 
-      const contactEl = document.getElementById("contact");
-      if (contactEl) {
-        const vh = window.innerHeight;
-        const contactTop = contactEl.getBoundingClientRect().top;
-        // On tall screens contact never rises to 35%: finish the finale where max scroll leaves it
-        const maxScroll = document.documentElement.scrollHeight - vh;
-        const topAtMaxScroll = contactTop - (maxScroll - scrollY);
-        scrollState.finale = finaleProgress(contactTop, vh, Math.max(vh * 0.35, topAtMaxScroll));
-      } else {
-        scrollState.finale = 0;
-      }
+      scrollState.finale = 0;
 
       const nextChapter = detectChapter(scrollY, runwayMax);
       if (nextChapter !== lastChapter) {
