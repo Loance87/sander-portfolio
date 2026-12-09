@@ -9,6 +9,22 @@ export function DeckGuardVisual() {
 
   return (
     <div className="border border-[var(--border-hairline)] bg-[#060911] p-5">
+      <figure className="relative mb-5 aspect-video w-full overflow-hidden border border-[var(--border-hairline)] bg-[#05070D]">
+        <img
+          src="/projects/deckguard-hero.jpg"
+          alt={
+            isEn
+              ? "DeckGuard ultra-slim collector mailer and acrylic graded card slab"
+              : "DeckGuard ultra-slanke collector mailer en acryl graded card slab"
+          }
+          className="h-full w-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060911]/80 via-transparent to-transparent"
+        />
+      </figure>
+
       <div className="mb-4 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
         <span className="text-[11px] tracking-[0.18em] text-[#E6C999] uppercase">
           {isEn
@@ -119,6 +135,22 @@ export function SeoGeoVisual() {
 
   return (
     <div className="border border-[var(--border-hairline)] bg-[#060911] p-5">
+      <figure className="relative mb-5 aspect-video w-full overflow-hidden border border-[var(--border-hairline)] bg-[#05070D]">
+        <img
+          src="/projects/seo-geo-prism.jpg"
+          alt={
+            isEn
+              ? "Optical glass prism refracting light filaments on matte obsidian"
+              : "Optisch glazen prisma dat lichtdraden breekt op mat obsidiaan"
+          }
+          className="h-full w-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060911]/80 via-transparent to-transparent"
+        />
+      </figure>
+
       <div className="mb-4 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
         <span className="text-[11px] tracking-[0.18em] text-[#86C5B8] uppercase">
           {isEn

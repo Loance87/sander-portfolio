@@ -181,6 +181,22 @@ export function DnrVisuals() {
 
   return (
     <div className="space-y-6">
+      <figure className="relative aspect-video w-full overflow-hidden border border-[var(--border-hairline)] bg-[#05070D]">
+        <img
+          src="/projects/dnr-noir.jpg"
+          alt={
+            isEn
+              ? "Film-noir interrogation table lit by a single warm tungsten cone"
+              : "Film-noir verhoortafel verlicht door één warme lichtbundel"
+          }
+          className="h-full w-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060911]/85 via-transparent to-transparent"
+        />
+      </figure>
+
       <div className="border border-[var(--border-hairline)] bg-[#060911] p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
           <span className="text-[11px] tracking-[0.18em] text-[var(--accent-amber)] uppercase">
