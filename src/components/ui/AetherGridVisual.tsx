@@ -6,8 +6,6 @@ import { usePortfolioStore } from "@/store/usePortfolioStore";
 export function AetherGridVisual({ src }: { src?: string }) {
   // Show live particle-wave sculpture immediately until video is confirmed available
   const [videoReady, setVideoReady] = useState(false);
-  const [muted, setMuted] = useState(true);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reducedMotion = usePortfolioStore((s) => s.reducedMotion);
   const locale = usePortfolioStore((s) => s.locale);
@@ -86,35 +84,18 @@ export function AetherGridVisual({ src }: { src?: string }) {
     return () => cancelAnimationFrame(rafId);
   }, [videoReady, reducedMotion]);
 
-  const toggleMute = () => {
-    if (!videoRef.current) return;
-    const next = !muted;
-    videoRef.current.muted = next;
-    setMuted(next);
-  };
-
   return (
     <div className="relative overflow-hidden border border-[var(--border-hairline)] bg-[#060911]">
       {videoReady && src ? (
-        <>
-          <video
-            ref={videoRef}
-            src={src}
-            autoPlay
-            loop
-            muted={muted}
-            playsInline
-            onError={() => setVideoReady(false)}
-            className="aspect-[16/9] w-full object-cover"
-          />
-          <button
-            type="button"
-            onClick={toggleMute}
-            className="absolute right-3 bottom-3 min-h-[36px] rounded-full border border-[var(--border-hairline)] bg-[var(--bg-void)]/75 px-3 py-1 text-[11px] tracking-[0.16em] text-[var(--fg-pearl)] uppercase backdrop-blur-sm transition-colors hover:border-[var(--accent-amber)]/60 hover:text-[var(--accent-amber)]"
-          >
-            {muted ? "Geluid aan" : "Geluid uit"}
-          </button>
-        </>
+        <video
+          src={src}
+          autoPlay
+          loop
+          muted
+          playsInline
+          onError={() => setVideoReady(false)}
+          className="aspect-[16/9] w-full object-cover"
+        />
       ) : (
         <div className="relative">
           <canvas
